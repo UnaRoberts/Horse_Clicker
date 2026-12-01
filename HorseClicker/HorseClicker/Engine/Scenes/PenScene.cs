@@ -16,6 +16,7 @@ namespace HorseClicker
     {
         private readonly List<Horse> horses = new();
         private readonly Texture2D horseTexture;
+        private readonly Store store;
 
         public int HorseCount => horses.Count;
 
