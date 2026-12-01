@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Text;
 using Raylib_cs;
 
@@ -36,7 +37,7 @@ namespace HorseClicker
             {
                 if (Input.ClickedOn(button.Area))
                 {
-                    scenes.ChangeScene(button.Id);
+                    //sAddHorse(new Vector2(Random.Shared.Next(Sidebar.Width + 50, 700), Random.Shared.Next(50, 430)));
                 }
             }
         }
