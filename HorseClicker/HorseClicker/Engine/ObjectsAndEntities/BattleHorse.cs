@@ -1,4 +1,5 @@
 using Raylib_cs;
+using System.Numerics;
 
 namespace HorseClicker
 {
@@ -16,6 +17,12 @@ namespace HorseClicker
                 Source.Width = -Source.Width; // flip 
                 Tint = new Color(255, 170, 170, 255); 
             }
+        }
+
+        public void UpdateMove(BattleHorse f, BattleHorse nearest, float deltaTime)
+        {
+            Vector2 dir = Vector2.Normalize(nearest.Position - f.Position);
+            f.Position += dir * f.Speed * deltaTime;
         }
     }
 }

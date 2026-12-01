@@ -99,8 +99,7 @@ namespace HorseClicker
 
                 if (!f.Stopped && nearest != null)
                 {
-                    Vector2 dir = Vector2.Normalize(nearest.Position - f.Position);
-                    f.Position += dir * f.Speed * deltaTime;
+                    f.UpdateMove(f, nearest, deltaTime);
                 }
             }
 
