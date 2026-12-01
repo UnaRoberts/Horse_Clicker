@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Text;
 using Raylib_cs;
 
@@ -30,14 +29,14 @@ namespace HorseClicker
             float y = margin + buttons.Count * (size + gap);
             buttons.Add((id, lable, new Rectangle(margin, y, size, size)));
         }
-        
+
         public override void Update(float deltaTime) // changes the scene to whatever you've clicked on
         {
-            foreach(var button in buttons)
+            foreach (var button in buttons)
             {
                 if (Input.ClickedOn(button.Area))
                 {
-                    //sAddHorse(new Vector2(Random.Shared.Next(Sidebar.Width + 50, 700), Random.Shared.Next(50, 430)));
+                    scenes.ChangeScene(button.Id);
                 }
             }
         }

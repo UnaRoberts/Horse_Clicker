@@ -30,8 +30,8 @@ namespace HorseClicker
         public PenScene()
         {
             horseTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Horse.png"));
-            hayTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Haybale.png"));
-            stablehandTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Stablehand.png")); //this does not have an image right now
+            hayTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Haybales", "Haybale.png"));
+            stablehandTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Stablehands", "Stablehand.png")); //this does not have an image right now
 
 
             AddHorse(new Vector2(200, 200));
@@ -58,7 +58,7 @@ namespace HorseClicker
             Add(stablehand);
         }
 
-        //public void AddFarmhand(Vector2 position)
+        //public void AddStableHand(Vector2 position)
         //{
         //    var horse = new Horse(horseTexture) { Position = position };
         //    horses.Add(horse);
