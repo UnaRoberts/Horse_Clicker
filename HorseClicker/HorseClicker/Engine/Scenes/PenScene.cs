@@ -33,6 +33,7 @@ namespace HorseClicker
             hayTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Haybales", "Haybale.png"));
             stablehandTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Stablehands", "Stablehand.png")); //this does not have an image right now
 
+            store = new Store();
 
             AddHorse(new Vector2(200, 200));
         }
@@ -69,11 +70,15 @@ namespace HorseClicker
         {
             //if (Raylib.IsKeyPressed(KeyboardKey.H)) // testing shortcut: add a horse
             //    AddHorse(new Vector2(Random.Shared.Next(Sidebar.Width + 50, 700), Random.Shared.Next(50, 430)));
-
+            store.Update(deltaTime);
             base.Update(deltaTime);
         }
 
-
+        public override void Draw()
+        {
+            store.Draw();
+            base.Draw();
+        }
 
         //function heere to handle the store buttons 
     }

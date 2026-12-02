@@ -10,24 +10,24 @@ namespace HorseClicker
 
         public const int Width = 100; // all scenes keep their content to the right of this width
 
-        private readonly List<(SceneId Id, string Label, Rectangle Area)> buttons = new();
+        private readonly List<(string Label, Rectangle Area)> buttons = new();
 
-        public Store(SceneManager scenes)
+        public Store()
         {
-            AddButton(SceneId.Pen, "Hire Stablehand");
-            AddButton(SceneId.Race, "Buy Hay");
-            AddButton(SceneId.Race, "Buy Horse");
+            AddButton("Hire Stablehand");
+            AddButton("Buy Hay");
+            AddButton("Buy Horse");
 
         }
 
-        private void AddButton(SceneId id, string lable)
+        private void AddButton(string lable)
         {
             int size = 80;
             int margin = 10;
             int gap = 20;
 
             float y = margin + buttons.Count * (size + gap);
-            buttons.Add((id, lable, new Rectangle(margin, y, size, size)));
+            buttons.Add((lable, new Rectangle(margin, y, size, size)));
         }
 
         public override void Update(float deltaTime) // should add whateveer item you cli
@@ -49,10 +49,10 @@ namespace HorseClicker
 
             foreach (var button in buttons)
             {
-                //bool active = button.Id == scenes.CurrentId;
+                bool active = true;
                 bool hover = Raylib.CheckCollisionPointRec(Input.MousePosition, button.Area);
 
-                //Raylib.DrawRectangleRec(button.Area, active ? Color.LightGray : hover ? new Color(235, 235, 235, 255) : Color.White);
+                Raylib.DrawRectangleRec(button.Area, active ? Color.LightGray : hover ? new Color(235, 235, 235, 255) : Color.White);
                 Raylib.DrawRectangleLinesEx(button.Area, 2, Color.Black);
 
                 int textWidth = Raylib.MeasureText(button.Label, 16);
