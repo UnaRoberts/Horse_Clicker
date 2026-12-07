@@ -15,14 +15,20 @@ namespace HorseClicker
     public class PenScene : Scene
     {
         private readonly List<Horse> horses = new();
+        private readonly List<Hay> hayItems = new();
         private readonly Texture2D horseTexture;
         private readonly Store store;
+        private readonly string hayTexturePath;
 
         public int HorseCount => horses.Count;
 
         public PenScene()
         {
             horseTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Horse.png"));
+            hayTexturePath = Directory.GetFiles(
+                Path.Combine(AppContext.BaseDirectory, "Assets"),
+                "hay.png",
+                SearchOption.AllDirectories).FirstOrDefault() ?? string.Empty;
             store = new Store();
             store.HayClicked += FeedHorseWithHay;
             AddHorse(new Vector2(200, 200));
@@ -36,7 +42,9 @@ namespace HorseClicker
 
             Horse horse = horses[0];
             horse.Feed();
-            Add(new Hay(horse.Position + new Vector2(0, 45)));
+            Hay hay = new(horse.Position + new Vector2(0, 45), hayTexturePath);
+            hayItems.Add(hay);
+            Add(hay);
         }
 
         public void AddHorse(Vector2 position)
@@ -52,6 +60,12 @@ namespace HorseClicker
                 AddHorse(new Vector2(Random.Shared.Next(Sidebar.Width + 50, 700), Random.Shared.Next(50, 430)));
 
             base.Update(deltaTime);
+
+            foreach (Hay hay in hayItems.Where(hay => hay.Expired).ToList())
+            {
+                Remove(hay);
+                hayItems.Remove(hay);
+            }
         }
     }
 }
