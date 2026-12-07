@@ -35,6 +35,7 @@ namespace HorseClicker
         public Horse(Texture2D texture) : base(texture)
         {
             this.Speed = 100;
+            this.Health = 100;
             showBounds = true; // to see bounding box
         }
 
@@ -67,8 +68,10 @@ namespace HorseClicker
                 Direction.Y = -Direction.Y;
         }
         
-        // A horse can eat
-        private void Eat() { }
+        public void Feed()
+        {
+            Health = Math.Min(100, Health + 10);
+        }
         // A horse can grow
         private void growSize() { }
 

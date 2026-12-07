@@ -24,8 +24,19 @@ namespace HorseClicker
         {
             horseTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Horse.png"));
             store = new Store();
+            store.HayClicked += FeedHorseWithHay;
             AddHorse(new Vector2(200, 200));
             Add(store);
+        }
+
+        private void FeedHorseWithHay()
+        {
+            if (horses.Count == 0)
+                return;
+
+            Horse horse = horses[0];
+            horse.Feed();
+            Add(new Hay(horse.Position + new Vector2(0, 45)));
         }
 
         public void AddHorse(Vector2 position)

@@ -1,17 +1,29 @@
 ﻿using Raylib_cs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Numerics;
 
 namespace HorseClicker
 {
-    internal class Hay : Sprite
+    internal class Hay : DrawableGameComponent
     {
-        public Hay(Texture2D texture) : base(texture)
+        public Vector2 Position { get; set; }
+
+        public Hay(Vector2 position)
         {
-            // constructor
+            Position = position;
+        }
+
+        public override void Draw()
+        {
+            const int width = 46;
+            const int height = 28;
+            int x = (int)Position.X - width / 2;
+            int y = (int)Position.Y - height / 2;
+
+            Raylib.DrawRectangle(x, y, width, height, Color.Gold);
+            Raylib.DrawRectangleLines(x, y, width, height, Color.Brown);
+            Raylib.DrawLine(x + 12, y, x + 12, y + height, Color.Brown);
+            Raylib.DrawLine(x + 24, y, x + 24, y + height, Color.Brown);
+            Raylib.DrawLine(x + 36, y, x + 36, y + height, Color.Brown);
         }
     }
 }

@@ -1,10 +1,27 @@
-﻿using Raylib_cs;
+﻿using System;
+using Raylib_cs;
 
 namespace HorseClicker
 {
     public class Store : DrawableGameComponent
     {
         public const int Width = 220;
+        private const int ItemXOffset = 15;
+        private const int ItemWidth = Width - ItemXOffset * 2;
+
+        public event Action? HayClicked;
+
+        public override void Update(float deltaTime)
+        {
+            if (Input.ClickedOn(new Rectangle(
+                Raylib.GetScreenWidth() - Width + ItemXOffset,
+                65,
+                ItemWidth,
+                60)))
+            {
+                HayClicked?.Invoke();
+            }
+        }
 
         public override void Draw()
         {
@@ -23,8 +40,8 @@ namespace HorseClicker
 
         private static void DrawItem(int panelX, int y, string name, string description)
         {
-            Raylib.DrawRectangle(panelX + 15, y, Width - 30, 60, Color.LightGray);
-            Raylib.DrawRectangleLines(panelX + 15, y, Width - 30, 60, Color.Black);
+            Raylib.DrawRectangle(panelX + ItemXOffset, y, ItemWidth, 60, Color.LightGray);
+            Raylib.DrawRectangleLines(panelX + ItemXOffset, y, ItemWidth, 60, Color.Black);
             Raylib.DrawText(name, panelX + 25, y + 8, 18, Color.Black);
             Raylib.DrawText(description, panelX + 25, y + 33, 12, Color.DarkGray);
         }
