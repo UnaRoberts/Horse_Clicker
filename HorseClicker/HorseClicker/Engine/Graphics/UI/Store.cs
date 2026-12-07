@@ -1,12 +1,32 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Raylib_cs;
+﻿using Raylib_cs;
 
 namespace HorseClicker
 {
     public class Store : DrawableGameComponent
     {
+        public const int Width = 220;
 
+        public override void Draw()
+        {
+            int screenWidth = Raylib.GetScreenWidth();
+            int screenHeight = Raylib.GetScreenHeight();
+            int x = screenWidth - Width;
+
+            Raylib.DrawRectangle(x, 0, Width, screenHeight, Color.White);
+            Raylib.DrawLine(x, 0, x, screenHeight, Color.Black);
+            Raylib.DrawText("Store", x + 20, 20, 28, Color.Black);
+
+            DrawItem(x, 65, "Hay", "Feed your horse");
+            DrawItem(x, 145, "Saddle", "Improve your horse");
+            DrawItem(x, 225, "Water", "Keep your horse happy");
+        }
+
+        private static void DrawItem(int panelX, int y, string name, string description)
+        {
+            Raylib.DrawRectangle(panelX + 15, y, Width - 30, 60, Color.LightGray);
+            Raylib.DrawRectangleLines(panelX + 15, y, Width - 30, 60, Color.Black);
+            Raylib.DrawText(name, panelX + 25, y + 8, 18, Color.Black);
+            Raylib.DrawText(description, panelX + 25, y + 33, 12, Color.DarkGray);
+        }
     }
 }

@@ -23,7 +23,9 @@ namespace HorseClicker
         public PenScene()
         {
             horseTexture = Raylib.LoadTexture(Path.Combine(AppContext.BaseDirectory, "Assets", "Horses", "Horse.png"));
+            store = new Store();
             AddHorse(new Vector2(200, 200));
+            Add(store);
         }
 
         public void AddHorse(Vector2 position)
