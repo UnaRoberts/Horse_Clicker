@@ -311,7 +311,7 @@ The GDD had a few blanks, so these were picked to make the loop work. Change the
 - **What types do (GDD: "IDK yet???"):** battle stats come from the GDD table. In races Unicorns get +1 mph and Pegasus +2.5 mph. Pegasus also fly into battle 35% faster.
 - **Race speed:** Small 20, Medium 24, Large 28 mph (from the whiteboard's 25–30 mph gallop), +0.1 mph per fitness.
 - **Leagues:** Paddock Derby (free, rivals 18–24 mph), County Cup ($40 entry, 23–29 mph), Grand Stakes ($150 entry, 28–33.5 mph).
-- **Pen sizes (GDD 5.1 was blank):** 3 → 5 → 8 → 12 → 16 horses.
+- **Pen sizes (GDD 5.1 was blank):** 3 → 5 → 8 → 12 → 16 → 25 horses.
 - **Stablehands:** up to 6. One shared rank (Rookie → Seasoned → Expert → Master) makes all of them faster at feeding and gathering (GDD: "the higher the tier, the faster they go").
 - **Territory (GDD 3.3 was blank):** 5 rival ranches to conquer in order, each with bigger/more magical enemies and a bigger reward. Re-fighting a conquered one pays 25%.
 - **Fitness in battle:** +1 HP for every 15 fitness, so feeding matters for battles too.

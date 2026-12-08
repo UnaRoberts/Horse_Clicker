@@ -98,8 +98,8 @@
 
         // ---------------------------------------------------------------- pen & hay
         // (GDD 5.1) Pen sizes and how many horses fit
-        public static readonly int[] PenCapacity = { 3, 5, 8, 12, 16 };
-        public static readonly long[] PenUpgradeCost = { 0, 150, 600, 2000, 6000 }; // cost to reach that level
+        public static readonly int[] PenCapacity = { 3, 5, 8, 12, 16, 25 };
+        public static readonly long[] PenUpgradeCost = { 0, 150, 600, 2000, 6000, 18000 }; // cost to reach that level
 
         public static readonly int[] HayCapacity = { 25, 60, 150, 400, 1000 };
         public static readonly long[] HayCapUpgradeCost = { 0, 60, 250, 900, 3000 };

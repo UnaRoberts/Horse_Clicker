@@ -311,7 +311,7 @@ classDiagram
     Sprite <|-- RaceHorse
     Sprite <|-- BattleHorse
 
-    GameState "1" *-- "0..16" Horse
+    GameState "1" *-- "0..25" Horse
     GameState "1" *-- "0..6" StableHand
     GameState ..> Balance : reads numbers
     Balance *-- League

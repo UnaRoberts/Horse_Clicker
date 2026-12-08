@@ -158,7 +158,7 @@ horse: Comet|Pegasus|Medium|7
 | `playerName` | string | any | `unknown` | Not used yet (room for a name screen) |
 | `money` | long | ≥ 0 | 60 | Dollars in the wallet |
 | `hayNumOwned` | double | 0 … barn capacity | 10 | Hay. Fractional because stablehands gather fractions per frame |
-| `penLevel` | int | 0–4 | 0 | Index into `Balance.PenCapacity` (3/5/8/12/16) |
+| `penLevel` | int | 0–5 | 0 | Index into `Balance.PenCapacity` (3/5/8/12/16/25) |
 | `hayCapLevel` | int | 0–4 | 0 | Index into `Balance.HayCapacity` (25/60/150/400/1000) |
 | `pitchforkLevel` | int | 0–4 | 0 | Index into `Balance.HayPerClick` (1/2/3/5/8) |
 | `stableHandNumOwned` | int | 0–6 | 0 | How many `StableHand` objects to create |
@@ -174,7 +174,7 @@ horse: Comet|Pegasus|Medium|7
 | `runSeconds` | double | ≥ 0 | 0 | Play time since New Game (the speedrun clock; stops when you win) |
 | `runNumber` | int | ≥ 1 | next number | Which New Game this is (shown as "Run #003"). Old saves without it become the latest number. |
 | `lastSaved` | long | unix seconds | – | Used to work out offline hay |
-| `horse` | record | 0–16 lines | none | One line per horse, see below |
+| `horse` | record | 0–25 lines | none | One line per horse, see below |
 
 Unknown keys are ignored, missing keys keep their default, and out-of-range levels are clamped. That means older or newer save files still load.
 
