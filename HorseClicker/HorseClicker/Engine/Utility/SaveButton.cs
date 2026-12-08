@@ -45,6 +45,7 @@ public static class SaveButton
             sb.AppendLine($"battlesWon: {s.BattlesWon}");
             sb.AppendLine($"battlesLost: {s.BattlesLost}");
             sb.AppendLine($"horsesLost: {s.HorsesLost}");
+            sb.AppendLine($"horsesBought: {s.HorsesBought}");
             sb.AppendLine($"totalEarned: {s.TotalEarned}");
             sb.AppendLine($"runSeconds: {s.RunSeconds.ToString("0.#", inv)}");
             sb.AppendLine($"runNumber: {s.RunNumber}");

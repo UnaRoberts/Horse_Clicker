@@ -46,6 +46,7 @@ erDiagram
         int battlesWon
         int battlesLost
         int horsesLost
+        int horsesBought
         long totalEarned
         long lastSaved "unix seconds"
     }
@@ -170,6 +171,7 @@ horse: Comet|Pegasus|Medium|7
 | `battlesWon` | int | ≥ 0 | 0 | Stat |
 | `battlesLost` | int | ≥ 0 | 0 | Stat |
 | `horsesLost` | int | ≥ 0 | 0 | Stat (horses that died in battle) |
+| `horsesBought` | int | ≥ 0 | 0 | Stat (horses bought in the shop this run; strays don't count) |
 | `totalEarned` | long | ≥ 0 | 0 | Stat (all money ever earned) |
 | `runSeconds` | double | ≥ 0 | 0 | Play time since New Game (the speedrun clock; stops when you win) |
 | `runNumber` | int | ≥ 1 | next number | Which New Game this is (shown as "Run #003"). Old saves without it become the latest number. |

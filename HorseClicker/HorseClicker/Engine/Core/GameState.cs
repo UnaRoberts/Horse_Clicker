@@ -29,7 +29,7 @@
         public bool HasSeenVictory;
 
         // Fun stats
-        public int RacesRun, RacesWon, BattlesWon, BattlesLost, HorsesLost;
+        public int RacesRun, RacesWon, BattlesWon, BattlesLost, HorsesLost, HorsesBought;
         public long TotalEarned;
 
         // Raised when a stablehand feeds a horse, so the pen can show hay flying over
@@ -145,6 +145,7 @@
             Horse horse = new(HorseNames.Random(Horses.Select(h => h.Name)), type);
             horse.PlaceRandomlyInPen();
             Horses.Add(horse);
+            HorsesBought++;
             Toast.Show($"Welcome, {horse.Name} the {type}!", Toast.Good);
             return true;
         }

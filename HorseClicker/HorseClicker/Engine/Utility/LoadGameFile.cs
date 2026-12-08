@@ -48,6 +48,7 @@ public static class LoadGameFile
                     case "battlesWon": s.BattlesWon = int.Parse(value, inv); break;
                     case "battlesLost": s.BattlesLost = int.Parse(value, inv); break;
                     case "horsesLost": s.HorsesLost = int.Parse(value, inv); break;
+                    case "horsesBought": s.HorsesBought = int.Parse(value, inv); break;
                     case "totalEarned": s.TotalEarned = long.Parse(value, inv); break;
                     case "runSeconds": s.RunSeconds = double.Parse(value, inv); break;
                     case "runNumber": s.RunNumber = int.Parse(value, inv); break;

@@ -203,6 +203,7 @@ classDiagram
         +Width$ : int = 100
         +Update(dt)
         +Draw()
+        -DrawStats(state, y)$
     }
 
     class SceneManager {

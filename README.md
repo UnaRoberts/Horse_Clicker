@@ -129,9 +129,9 @@ flowchart LR
 │        │                                  │  o     │  Earth      $50      │
 │ Battle │                                  │ /|\    │  Unicorn    $250     │
 │        │                                  │ / \    │  Pegasus    $600     │
-│ $$$    │                                  │ hands  │                      │
+│ STATS  │                                  │ hands  │                      │
 │ $1240  │                                  │        │ Your horses (3/5)    │
-│        │                                  │        │  Buttercup  [Sell]   │
+│ Dead 1 │                                  │        │  Buttercup  [Sell]   │
 │ Save   ├──────────────────────────────────┤        │  Comet      [Sell]   │
 │ Menu   │ Horses: 3/5 ^   Hay: 37/60 ^ $$$ │        │                      │
 └────────┴──────────────────────────────────┴────────┴──────────────────────┘
@@ -279,7 +279,7 @@ More diagrams (full class diagram, race/battle state machines, feeding sequence)
 | `Engine/ObjectsAndEntities/Feed/Hay.cs` | Hay you drag / hay flying from stablehands. |
 | `Engine/Graphics/Sprite.cs` | Base class for anything drawn from a texture. |
 | `Engine/Graphics/UI/Store.cs` | Right-hand shop with Horses / Hands / Farm tabs. |
-| `Engine/Graphics/UI/Sidebar.cs` | Left bar: scene buttons (Home.png, Finish_Line.png, drawn swords), money, Save, Menu. |
+| `Engine/Graphics/UI/Sidebar.cs` | Left bar: scene buttons (Home.png, Finish_Line.png, drawn swords), a stats panel for the run (money, hay, land, time, horses bought / dead, races / battles won), Save, Menu. |
 | `Engine/Graphics/UI/UI.cs` | Buttons, bars, tooltips, `Toast`, `FloatingText`, stick figures. |
 | `Engine/Utility/Input.cs` | Mouse helpers (`Clicked`, `Held`, `Released`, `ClickedOn`). |
 | `Engine/Utility/SaveButton.cs` / `LoadGameFile.cs` / `RestartGameButton.cs` | Save, load (+ offline hay), wipe for New Game. |

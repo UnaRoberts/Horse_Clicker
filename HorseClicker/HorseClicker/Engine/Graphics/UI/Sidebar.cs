@@ -4,7 +4,7 @@ using System.Numerics;
 namespace HorseClicker
 {
     /// <summary>
-    /// The strip on the left: Home / Race / Battle buttons, your money, Save and Restart.
+    /// The strip on the left: Home / Race / Battle buttons, a stats panel for this run, Save and Menu.
     /// </summary>
     internal class Sidebar : DrawableGameComponent
     {
@@ -63,14 +63,7 @@ namespace HorseClicker
                 UI.TextCentered(button.Label, (int)(a.X + a.Width / 2), (int)(a.Y + a.Height - 22), 20, Color.Black);
             }
 
-            // Money is always visible
-            GameState s = GameState.Current;
-            int y = 300;
-            Raylib.DrawText("$$$", 12, y, 20, UI.MoneyGreen);
-            Raylib.DrawText(UI.Money(s.Money), 12, y + 24, 20, UI.MoneyGreen);
-            Raylib.DrawText($"Hay {(int)s.Hay}", 12, y + 52, 10, UI.Muted);
-            Raylib.DrawText($"Land {s.TerritoriesConquered}/{Balance.Territories.Length}", 12, y + 66, 10, UI.Muted);
-            Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}", 12, y + 80, 10, s.HasWon ? UI.MoneyGreen : UI.Muted);
+            DrawStats(GameState.Current, 292);
 
             // Save / Menu at the bottom (New Game lives on the title screen now)
             if (UI.Button(new Rectangle(10, height - 84, 80, 34), "Save", fontSize: 20))
@@ -78,6 +71,39 @@ namespace HorseClicker
 
             if (UI.Button(new Rectangle(10, height - 44, 80, 34), "Menu", fontSize: 20))
                 MenuRequested = true; // saves and goes back to the title screen
+        }
+
+        /// <summary> Stats for this run (they start over with New Game). Money is always visible up top. </summary>
+        private static void DrawStats(GameState s, int y)
+        {
+            const int left = 10, right = Width - 10;
+            Raylib.DrawText("STATS", left, y, 10, Color.Black);
+            y += 13;
+            Raylib.DrawLine(left, y, right, y, Color.Black);
+            y += 7;
+
+            Raylib.DrawText(UI.Money(s.Money), left, y, 20, UI.MoneyGreen);
+            y += 28;
+
+            void Row(string label, string value, Color valueColor)
+            {
+                Raylib.DrawText(label, left, y, 10, UI.Muted);
+                Raylib.DrawText(value, right - Raylib.MeasureText(value, 10), y, 10, valueColor);
+                y += 15;
+            }
+
+            Row("Hay", ((int)s.Hay).ToString(), Color.Black);
+            Row("Land", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", Color.Black);
+            Row("Time", UI.Time(s.RunSeconds), s.HasWon ? UI.MoneyGreen : Color.Black);
+
+            y += 4;
+            Raylib.DrawLine(left, y, right, y, new Color(200, 200, 200, 255));
+            y += 8;
+
+            Row("Bought", s.HorsesBought.ToString(), Color.Black);
+            Row("Dead", s.HorsesLost.ToString(), s.HorsesLost > 0 ? Toast.Bad : Color.Black);
+            Row("Races won", s.RacesWon.ToString(), Color.Black);
+            Row("Battles won", s.BattlesWon.ToString(), Color.Black);
         }
 
         private static void DrawIcon(SceneId id, Rectangle box)
