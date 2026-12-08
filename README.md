@@ -8,6 +8,8 @@ have too many horses? well.. that's where things get interesting.\
 dependencies : [raylib c#](https://github.com/raylib-cs/raylib-cs)\
 languages : C#\
 .Net10 // Visual Studio + JetBrains Rider
+<img width="1083" height="685" alt="Screenshot 2026-12-08 092846" src="https://github.com/user-attachments/assets/3dc7a165-3f44-4f9a-ba0f-d2980484e9e9" />
+
 
 ---
 
