@@ -21,12 +21,12 @@ namespace HorseClicker
             confirmTimer = MathF.Max(0, confirmTimer - deltaTime);
         }
 
-        private static int PanelX => Raylib.GetScreenWidth() - Width;
+        private static int PanelX => Game.ScreenWidth - Width;
 
         public override void Draw()
         {
             int x = PanelX;
-            int screenH = Raylib.GetScreenHeight();
+            int screenH = Game.ScreenHeight;
 
             Raylib.DrawRectangle(x, 0, Width, screenH, Color.White);
             Raylib.DrawLine(x, 0, x, screenH, Color.Black);
@@ -100,7 +100,7 @@ namespace HorseClicker
 
             // Scrollable list
             int listTop = y;
-            int listBottom = Raylib.GetScreenHeight() - 10;
+            int listBottom = Game.ScreenHeight - 10;
             int rowH = 46;
             Rectangle listArea = new(x, listTop, w, listBottom - listTop);
             if (Input.IsOver(listArea)) scroll -= Input.Wheel * 30;
@@ -113,7 +113,7 @@ namespace HorseClicker
                 return;
             }
 
-            Raylib.BeginScissorMode((int)listArea.X, (int)listArea.Y, (int)listArea.Width + 2, (int)listArea.Height);
+            UI.BeginClip(new Rectangle(listArea.X, listArea.Y, listArea.Width + 2, listArea.Height));
             Horse? toSell = null;
             for (int i = 0; i < s.Horses.Count; i++)
             {
@@ -133,11 +133,11 @@ namespace HorseClicker
                 bool clicked = UI.Button(sell, confirming ? "Sure?" : "Sell", true, 10, UI.Money(h.SellPrice), selected: confirming);
                 if (clicked && Input.IsOver(listArea))
                 {
-                    if (confirming) toSell = h;
+                    if (confirming || !Settings.ConfirmSell) toSell = h;
                     else { confirmSell = h; confirmTimer = 3f; }
                 }
             }
-            Raylib.EndScissorMode();
+            UI.EndClip();
 
             if (toSell != null) s.SellHorse(toSell);
         }
@@ -224,8 +224,12 @@ namespace HorseClicker
                 s.BuyHayBundle();
             y += 58;
 
-            long value = (long)((int)s.Hay * Balance.HaySellPrice);
-            if (UI.Button(new Rectangle(x, y, w, 50), "Sell all hay", value > 0, 20, $"+${value}"))
+            // Sell 1 | Sell all
+            int half = (w - 8) / 2;
+            if (UI.Button(new Rectangle(x, y, half, 50), "Sell 1 hay", s.Hay >= 1, 20, $"+${Balance.HaySellPrice}"))
+                s.SellHay(1);
+            long value = (int)s.Hay * Balance.HaySellPrice;
+            if (UI.Button(new Rectangle(x + half + 8, y, w - half - 8, 50), "Sell all", value > 0, 20, $"+${value}"))
                 s.SellAllHay();
         }
 

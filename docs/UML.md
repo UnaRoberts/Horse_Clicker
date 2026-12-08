@@ -24,6 +24,9 @@ classDiagram
     class Game {
         +ScreenWidth$ : int = 1100
         +ScreenHeight$ : int = 660
+        +QuitRequested : bool
+        -title : TitleScreen
+        -onTitle : bool
         -scenes : SceneManager
         -sidebar : Sidebar
         -autosaveTimer : float
@@ -31,7 +34,28 @@ classDiagram
         +Update()
         +Draw()
         +Shutdown()
+        -StartPlaying(state)
+        -ReturnToTitle()
         -DrawVictory()
+    }
+    class TitleScreen {
+        +Title$ : string
+        +Subtitle$ : string
+        -panel : Panel
+        -savePreview : GameState?
+        +Refresh()
+        +Update(dt)
+        +Draw() Choice
+    }
+    class Settings {
+        <<static>>
+        +Fullscreen$ : bool
+        +Autosave$ : bool
+        +ConfirmSell$ : bool
+        +ShowFps$ : bool
+        +Load()$
+        +Save()$
+        +ApplyFullscreen()$
     }
     class GameState {
         +Current$ : GameState
@@ -90,6 +114,22 @@ classDiagram
         +Reward : long
         +SizeWeights : int[]
         +MagicChance : float
+        +MinTeam : int
+        +MaxTeam : int
+    }
+    class RunHistory {
+        <<static>>
+        +Runs$ : List~Run~
+        +Best(count)$
+        +Add(state, horses)$ Run
+        +Load()$
+        +Save()$
+    }
+    class Run {
+        <<record>>
+        +Date : DateTime
+        +Seconds : double
+        +Horses : List~RunHorse~
     }
     class StableHand {
         +WorkTimer : float
@@ -291,6 +331,34 @@ classDiagram
     SaveButton ..> GameState
     LoadGameFile ..> GameState : builds
     RestartGameButton ..> GameState : replaces Current
+    Game *-- TitleScreen
+    TitleScreen ..> Settings
+    TitleScreen ..> LoadGameFile : peeks at save
+    Sidebar ..> Game : MenuRequested
+    RunHistory *-- Run
+    BattleScene ..> RunHistory : records the winning run
+    TitleScreen ..> RunHistory : Stats panel
+```
+
+### Title screen ↔ playing
+
+```mermaid
+stateDiagram-v2
+    [*] --> Title : app opens
+    state Title {
+        [*] --> MainMenu
+        MainMenu --> SettingsPanel : Settings
+        SettingsPanel --> MainMenu : Back
+        MainMenu --> CreditsPanel : Credits
+        CreditsPanel --> MainMenu : Back
+        MainMenu --> ConfirmNew : New Game (save exists)
+        ConfirmNew --> MainMenu : Cancel
+    }
+    Title --> Playing : Load Game
+    Title --> Playing : New Game (wipes old save)
+    Playing --> Title : Menu button (saves first)
+    Title --> [*] : Quit / close window (no save)
+    Playing --> [*] : close window (saves)
 ```
 
 ---
@@ -411,9 +479,10 @@ stateDiagram-v2
         Charging --> Biting : enemy in reach
         Biting --> Charging : target died
         Biting --> Biting : every 1s deal Power damage
+        Charging --> Charging : nobody hit for 2s - reach grows (anti-stalemate)
     }
     Fighting --> Aftermath : one side has nobody left (+1s)
-    Fighting --> Aftermath : leave the scene - (fight is finished instantly)
+    Fighting --> Aftermath : Retreat button or leave the scene - (no reward, the fallen stay fallen)
     Aftermath --> Choosing : Continue
     note right of Aftermath
         Win: reward, maybe conquer territory

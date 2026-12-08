@@ -19,10 +19,23 @@ languages : C#\
 - [Project layout](#project-layout)
 - [Saving](#saving)
 - [Design decisions we filled in](#design-decisions-we-filled-in-not-in-the-gdd-yet)
+- [Credits](#credits)
 
 ---
 
 ## How to play
+
+When you open the game you land on the **title screen**. It shows a random horse from your pen, big, with its name (or a plain horse if you have no save), plus Load Game (shows your saved money, horses and land), New Game, Settings, Credits and Quit.
+
+```mermaid
+flowchart LR
+    T([Title screen]) -- Load Game --> Ranch[Your saved ranch]
+    T -- New Game --> Fresh["Fresh ranch<br/>(asks first if a save exists)"]
+    T -- Settings --> S["Fullscreen, Autosave,<br/>Confirm sell, Show FPS"]
+    T -- Credits --> C[The team]
+    Ranch -- "Menu button (saves)" --> T
+    Fresh -- "Menu button (saves)" --> T
+```
 
 ```mermaid
 flowchart LR
@@ -33,7 +46,7 @@ flowchart LR
     E --> F[Buy upgrades,<br/>more horses, stablehands]
     F --> B
     F --> G[Battle rival ranches<br/>LOTS of money... or death]
-    G --> H([Conquer all 5<br/>territories = WIN])
+    G --> H(["Risk it all at territory 5<br/>(send EVERY horse) = WIN"])
     G --> F
 ```
 
@@ -45,9 +58,15 @@ flowchart LR
 4. **Race**: pick a horse and a league. Win money by place. Your horse then rests (30s for 1st … 10s for 5th).
 5. **Upgrade**: bigger pen (↑ next to *Horses*), bigger barn (↑ next to *Hay*), a better pitchfork (*Farm* tab),
    and **stablehands** (*Hands* tab) who gather hay and feed horses for you, even while you're racing.
-6. **Battle**: send up to 5 horses to attack a rival ranch. Win for LOTS of money and conquer the territory.
-   Horses that fall are gone forever (so sad). Click the fallen horses afterwards to sell them for a little money.
-7. **Conquer all 5 territories to win!**
+6. **Battle**: send a team to attack a rival ranch. Win for LOTS of money and conquer the territory.
+   Each territory needs a different team size: 1–5, 1–5, **5–8**, **10–12**, and **15+** for the last one.
+   Horses that fall are gone forever (so sad). Afterwards, click the fallen horses (or **Sell all horse corpses**) for a little money.
+   If your whole herd died but you can afford a new horse, a pop-up offers you one right there.
+7. **Win the game:** the last territory (The Glue Factory) only falls if you **risk it all**, sending every horse you own.
+   The enemy then brings up to 20 horses. Sending everyone asks "Risk it all?" first: leave one behind as a witness
+   and you can always keep playing, but risk it all and you could lose everything.
+8. **Beat your time:** a clock (sidebar) runs from New Game until you win. Your fastest runs, and the horses that rode in them,
+   are on the title screen under **Stats**.
 
 Lost every horse and you're broke? An **"Adopt the stray"** button appears in the pen with a free pony, so you can never get stuck.
 
@@ -81,14 +100,18 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    T[Pick a territory<br/>next one or a skirmish] --> Team[Pick up to 5 horses<br/>or 'Pick strongest']
-    Team --> F[FIGHT!<br/>enemy = your team ± 1]
+    T[Pick a territory<br/>next one or a skirmish] --> Team["Pick a team (1-5, 5-8, 10-12, 15+)<br/>or 'Pick strongest'"]
+    Team --> All{Sending EVERY<br/>horse you own?}
+    All -- yes --> Pop["'Risk it all?' pop-up<br/>risk it / leave one behind / go back"]
+    All -- no --> F
+    Pop --> F[FIGHT!<br/>enemy = your team ± 1<br/>final + all-in: up to 20]
     F --> Auto[Horses charge and bite<br/>Power damage every 1s]
     Auto --> End{Who's left?}
-    End -- you --> Win[Reward + territory]
+    End -- you --> Win["Reward + territory<br/>(final + all-in = YOU WIN, time saved)"]
     End -- them --> Lose[Defeat]
-    Win --> Corpses[Click fallen horses<br/>for $3-12 each]
+    Win --> Corpses["Click fallen horses ($3-12 each)<br/>or 'Sell all horse corpses'"]
     Lose --> Corpses
+    Corpses -- "your whole herd died<br/>and you have $50+" --> Oops["'YOU KILLED ALL YOUR HORSES ;-;'<br/>pick a new wee baby horse"]
 ```
 
 ---
@@ -107,7 +130,7 @@ flowchart LR
 │ $1240  │                                  │        │ Your horses (3/5)    │
 │        │                                  │        │  Buttercup  [Sell]   │
 │ Save   ├──────────────────────────────────┤        │  Comet      [Sell]   │
-│Restart │ Horses: 3/5 ^   Hay: 37/60 ^ $$$ │        │                      │
+│ Menu   │ Horses: 3/5 ^   Hay: 37/60 ^ $$$ │        │                      │
 └────────┴──────────────────────────────────┴────────┴──────────────────────┘
 ```
 
@@ -121,7 +144,10 @@ flowchart LR
 | Sell a horse | *Horses* tab → **Sell**, then click again to confirm |
 | Scroll lists | Mouse wheel |
 | Save now | **Save** (bottom left) – it also autosaves |
-| Start over | **Restart** twice |
+| Back to the title screen | **Menu** (bottom left) – saves first |
+| Start over | **Menu** → **New Game** → *Yes, start over* |
+| Retreat from a battle | **Retreat** (bottom right during a fight) |
+| Fullscreen / autosave / FPS | Title screen → **Settings** (the window can also be resized by dragging) |
 | Cheats (Debug builds only) | **F9** +$1000 · **F10** +100 hay · **F11** conquer next territory |
 
 ---
@@ -133,7 +159,11 @@ The engine is a small, hand-made one on top of **raylib-cs**: a main loop, scene
 ```mermaid
 flowchart TB
     subgraph Entry
-        Program["Program.cs<br/>window + main loop"]
+        Program["Program.cs<br/>window + main loop<br/>scales 1100x660 to fit"]
+    end
+    subgraph Title["Title screen"]
+        TS["TitleScreen<br/>Load / New / Settings / Credits"]
+        Set["Settings<br/>settings.txt"]
     end
     subgraph Core["Engine/Core (the 'backend')"]
         Game["Game<br/>runs everything each frame"]
@@ -167,6 +197,8 @@ flowchart TB
     Disk[("%APPDATA%\\MyMultiplePonies\\save.txt")]
 
     Program --> Game
+    Game -- "until Load/New" --> TS
+    TS --> Set
     Game --> SM
     Game --> Sidebar
     Game -- "Tick() every frame" --> GS
@@ -195,6 +227,8 @@ flowchart TB
 | **Immediate-mode UI** | `UI.Button(rect, label)` draws a button *and* returns `true` if it was clicked. Menus stay short. |
 | **Feedback** | `Toast.Show()` for messages at the top, `FloatingText.Spawn()` for "+1", "-2", "<3". |
 | **Art as ink** | `Art.LoadAll()` makes the white PNG backgrounds see-through and thickens the ASCII lines, so one picture can be tinted any colour. |
+| **Title screen first** | `Game` starts in "title mode": nothing ticks or saves until you pick Load Game or New Game, so the title screen can never overwrite your save. **Menu** saves and goes back. |
+| **One fixed canvas** | Everything is laid out on a 1100×660 canvas (`Game.ScreenWidth/ScreenHeight`, never `Raylib.GetScreenWidth()`). `Program.cs` zooms it with a `Camera2D` to fit any window size or fullscreen, and remaps the mouse to match. Use `UI.BeginClip()` instead of `BeginScissorMode`. |
 | **Saving** | Plain text `key: value` file outside the repo. Autosaves every 20s; stablehands earn hay while the game is closed. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md). |
 
 ### One frame
@@ -222,12 +256,16 @@ More diagrams (full class diagram, race/battle state machines, feeding sequence)
 
 | File | What it does |
 |---|---|
-| `Program.cs` | Opens the 1100×660 window and runs the main loop. Saves on close. |
-| `Engine/Game.cs` | Loads art and the save, runs the scene + sidebar, autosave, victory pop-up, debug cheats. |
+| `Program.cs` | Opens the (resizable) window, runs the main loop, zooms the 1100×660 game to fit. Saves on close. |
+| `Engine/Game.cs` | Title screen ↔ playing, runs the scene + sidebar, autosave, victory pop-up, debug cheats. |
+| `Engine/Scenes/TitleScreen.cs` | Title screen: one of your horses shown big, Load / New / Settings / Credits / Quit. Title text is `TitleScreen.Title`. |
+| `Engine/Core/Settings.cs` | Fullscreen, Autosave, Confirm sell, Show FPS. Saved to `settings.txt` next to the save. |
 | `Engine/Core/Balance.cs` | **Every tuning number** (prices, stats tables from the GDD, cooldowns, leagues, territories). Balance the game here. |
 | `Engine/Core/GameState.cs` | Money, hay, horses, upgrades, stablehands, territory. `Tick()` runs every frame. |
 | `Engine/Core/Art.cs` | Loads the PNGs and turns them into tintable "ink" (Earth brown, Unicorn purple, Pegasus blue, enemies red). |
-| `Engine/Core/HorseNames.cs` | Silly names. Add more! |
+| `Engine/Core/HorseNames.cs` | Picks horse names from the text files below (no duplicates; adds a number if it runs out). |
+| `Assets/Names/HorseNames.txt` | **Your horses' names**, one per line. Add more! (also used for race rivals) |
+| `Assets/Names/EnemyNames.txt` | Battle enemies' names, one per line. |
 | `Engine/Scenes/PenScene.cs` | Home: pen, hay bale, drag-to-feed, stablehands, bottom bar, stray-pony rescue. |
 | `Engine/Scenes/RaceScene.cs` | Pick horse + league → countdown → race → results. |
 | `Engine/Scenes/BattleScene.cs` | Pick territory + team → fight → corpses / rewards. |
@@ -238,10 +276,10 @@ More diagrams (full class diagram, race/battle state machines, feeding sequence)
 | `Engine/ObjectsAndEntities/Feed/Hay.cs` | Hay you drag / hay flying from stablehands. |
 | `Engine/Graphics/Sprite.cs` | Base class for anything drawn from a texture. |
 | `Engine/Graphics/UI/Store.cs` | Right-hand shop with Horses / Hands / Farm tabs. |
-| `Engine/Graphics/UI/Sidebar.cs` | Left bar: scene buttons, money, Save, Restart. |
+| `Engine/Graphics/UI/Sidebar.cs` | Left bar: scene buttons (Home.png, Finish_Line.png, drawn swords), money, Save, Menu. |
 | `Engine/Graphics/UI/UI.cs` | Buttons, bars, tooltips, `Toast`, `FloatingText`, stick figures. |
 | `Engine/Utility/Input.cs` | Mouse helpers (`Clicked`, `Held`, `Released`, `ClickedOn`). |
-| `Engine/Utility/SaveButton.cs` / `LoadGameFile.cs` / `RestartGameButton.cs` | Save, load (+ offline hay), restart. |
+| `Engine/Utility/SaveButton.cs` / `LoadGameFile.cs` / `RestartGameButton.cs` | Save, load (+ offline hay), wipe for New Game. |
 | `Engine/UNLOCKED.txt` | Example of the save file format. |
 | `Assets/` | ASCII-art PNGs (horses, hay, pen, home, finish flag). |
 | `docs/` | Progression, UML and data schema diagrams. |
@@ -256,7 +294,8 @@ The game autosaves every 20 seconds, after every battle, and when you close it.
 
 - Save file: `%APPDATA%\MyMultiplePonies\save.txt` (outside the repo, so it never gets committed; `.gitignore` also blocks `save.txt` just in case).
 - Paste `%APPDATA%\MyMultiplePonies` into File Explorer to find it.
-- **Restart** (bottom left, click twice) deletes it.
+- **New Game** on the title screen deletes it (it asks first).
+- Settings live next to it in `settings.txt`, so a new game keeps your settings.
 - Format and every key: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
 
 ---
@@ -275,3 +314,16 @@ The GDD had a few blanks, so these were picked to make the loop work. Change the
 - **Territory (GDD 3.3 was blank):** 5 rival ranches to conquer in order, each with bigger/more magical enemies and a bigger reward. Re-fighting a conquered one pays 25%.
 - **Fitness in battle:** +1 HP for every 15 fitness, so feeding matters for battles too.
 - **Stray pony:** if you have no horses and less than $50, a free Small Earth horse is offered so you can't get stuck.
+
+---
+
+## Credits
+
+- **Made by:** Grace Siegwald, Una Roberts, Logan Silvers
+- **ASCII art:** drawn by the team in [ASCII Draw Studio](https://www.asciiart.eu/ascii-draw-studio)
+- **Built with:** [raylib-cs](https://github.com/raylib-cs/raylib-cs) (C# / .NET 10)
+- **Created with the help of AI coding tools:** Claude Code and GitHub Copilot
+- **Source code:** <https://github.com/UnaRoberts/Horse_Clicker>
+
+The same credits are on the title screen (**Credits**), with buttons that open the repo and ASCII Draw Studio in your browser.
+

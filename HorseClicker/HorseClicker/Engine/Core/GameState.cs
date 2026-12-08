@@ -24,6 +24,8 @@
         public readonly List<StableHand> Stablehands = new();
 
         public int TerritoriesConquered; // 0..5. Conquer them all to win.
+        public double RunSeconds;        // play time since New Game (stops when you win)
+        public int RunNumber;            // which New Game this is: run #001, #002... (0 = old save)
         public bool HasSeenVictory;
 
         // Fun stats
@@ -47,6 +49,8 @@
         // ------------------------------------------------------------ every frame
         public void Tick(float deltaTime)
         {
+            if (!HasWon) RunSeconds += deltaTime; // the speedrun clock
+
             foreach (Horse h in Horses)
                 h.TickTimers(deltaTime);
 
@@ -214,10 +218,24 @@
             AddHay(Balance.HayBundleSize);
         }
 
+        public void SellHay(int amount)
+        {
+            amount = Math.Min(amount, (int)Hay);
+            long money = amount * Balance.HaySellPrice;
+            if (amount <= 0)
+            {
+                Toast.Show("No hay to sell.", Toast.Bad);
+                return;
+            }
+            Hay -= amount;
+            Earn(money);
+            FloatingText.Spawn($"+${money}", Input.MousePosition, UI.MoneyGreen);
+        }
+
         public void SellAllHay()
         {
             int amount = (int)Hay;
-            long money = (long)(amount * Balance.HaySellPrice);
+            long money = amount * Balance.HaySellPrice;
             if (money <= 0)
             {
                 Toast.Show("Not enough hay to sell.", Toast.Bad);

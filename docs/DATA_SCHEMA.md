@@ -11,7 +11,8 @@ The game keeps its data in two places:
 - [4. Horse record](#4-horse-record)
 - [5. Runtime-only data (not saved)](#5-runtime-only-data-not-saved)
 - [6. Design data (Balance.cs)](#6-design-data-balancecs)
-- [7. Load / save rules](#7-load--save-rules)
+- [7. Settings & runs files](#7-settings--runs-files)
+- [8. Load / save rules](#8-load--save-rules)
 
 ---
 
@@ -170,6 +171,8 @@ horse: Comet|Pegasus|Medium|7
 | `battlesLost` | int | ≥ 0 | 0 | Stat |
 | `horsesLost` | int | ≥ 0 | 0 | Stat (horses that died in battle) |
 | `totalEarned` | long | ≥ 0 | 0 | Stat (all money ever earned) |
+| `runSeconds` | double | ≥ 0 | 0 | Play time since New Game (the speedrun clock; stops when you win) |
+| `runNumber` | int | ≥ 1 | next number | Which New Game this is (shown as "Run #003"). Old saves without it become the latest number. |
 | `lastSaved` | long | unix seconds | – | Used to work out offline hay |
 | `horse` | record | 0–16 lines | none | One line per horse, see below |
 
@@ -228,15 +231,45 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 | Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayCapacity[]`, `HayCapUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]`, `HayBundleSize`, `HayBundleCost`, `HaySellPrice` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
 | Races | `PixelsPerMph`, `RaceRestSeconds[]`, `Leagues[]` (`League` records) |
-| Battles | `MaxBattleTeam`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
+| Battles | `AllHorses`, `AllInEnemyMax`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
 
 ---
 
-## 7. Load / save rules
+## 7. Settings & runs files
+
+Both sit next to `save.txt` and are **not** wiped by New Game.
+
+**`runs.txt`** – every finished game (New Game → winning the final battle), used by **Stats** on the title screen:
+
+```text
+runsStarted: 3
+run: 2026-12-08 15:04|2745.3|2
+runHorse: Buttercup|Earth|Large|survived
+runHorse: Comet|Pegasus|Large|fell
+```
+
+| Line | Fields |
+|---|---|
+| `runsStarted:` | how many New Games have ever been started (the next one gets this + 1) |
+| `run:` | date (`yyyy-MM-dd HH:mm`, local) `\|` play-time seconds `\|` run number |
+| `runHorse:` | name `\|` type `\|` size `\|` `survived` or `fell` (belongs to the `run:` above it) |
+
+**`settings.txt`**:
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `fullscreen` | bool | False | Borderless fullscreen (the 1100×660 game is zoomed to fit) |
+| `showFps` | bool | False | Draw the frame rate |
+| `autosave` | bool | True | Save every 20 seconds while playing |
+| `confirmSell` | bool | True | Selling a horse needs a second click |
+
+## 8. Load / save rules
+
+The app opens on the title screen. It only *peeks* at the save to fill the Load Game button. Nothing is saved until you pick Load Game or New Game.
 
 ```mermaid
 flowchart TD
-    Start([Game starts]) --> Exists{save.txt exists?}
+    Start([Load Game clicked]) --> Exists{save.txt exists?}
     Exists -- no --> New[new GameState<br/>$60, 10 hay]
     Exists -- yes --> Parse[Read each 'key: value' line]
     Parse --> Bad{Parse error?}
@@ -250,5 +283,6 @@ flowchart TD
 
     Play --> Auto[Every 20s / after battle /<br/>Save button / window closed]
     Auto --> Tmp[Write save.txt.tmp] --> Swap[Rename over save.txt]
-    Play --> Restart[Restart clicked twice] --> Delete[Delete save.txt] --> New
+    Play --> Menu[Menu button] --> SaveMenu[Save] --> Title([Title screen])
+    Title --> NewGame["New Game (confirmed)"] --> Delete[Delete save.txt] --> New
 ```

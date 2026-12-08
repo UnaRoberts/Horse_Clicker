@@ -12,7 +12,7 @@ namespace HorseClicker
 
         private readonly SceneManager scenes; // needs a reference to the scene manager so it can switch between them
         private readonly List<(SceneId Id, string Label, Rectangle Area)> buttons = new();
-        private float restartConfirmTimer; // > 0 while "Sure?" is showing
+        public bool MenuRequested; // the Game checks this and goes back to the title screen
 
         public Sidebar(SceneManager scenes)
         {
@@ -34,8 +34,6 @@ namespace HorseClicker
 
         public override void Update(float deltaTime) // changes the scene to whatever you've clicked on
         {
-            restartConfirmTimer = MathF.Max(0, restartConfirmTimer - deltaTime);
-
             foreach (var button in buttons)
             {
                 if (Input.ClickedOn(button.Area))
@@ -45,7 +43,7 @@ namespace HorseClicker
 
         public override void Draw()
         {
-            int height = Raylib.GetScreenHeight();
+            int height = Game.ScreenHeight;
             Raylib.DrawRectangle(0, 0, Width, height, Color.White);
             Raylib.DrawLine(Width, 0, Width, height, Color.Black);
 
@@ -72,26 +70,14 @@ namespace HorseClicker
             Raylib.DrawText(UI.Money(s.Money), 12, y + 24, 20, UI.MoneyGreen);
             Raylib.DrawText($"Hay {(int)s.Hay}", 12, y + 52, 10, UI.Muted);
             Raylib.DrawText($"Land {s.TerritoriesConquered}/{Balance.Territories.Length}", 12, y + 66, 10, UI.Muted);
+            Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}", 12, y + 80, 10, s.HasWon ? UI.MoneyGreen : UI.Muted);
 
-            // Save / Restart at the bottom
+            // Save / Menu at the bottom (New Game lives on the title screen now)
             if (UI.Button(new Rectangle(10, height - 84, 80, 34), "Save", fontSize: 20))
                 SaveButton.Save(GameState.Current, announce: true);
 
-            string restartLabel = restartConfirmTimer > 0 ? "Sure?" : "Restart";
-            if (UI.Button(new Rectangle(10, height - 44, 80, 34), restartLabel, fontSize: 10))
-            {
-                if (restartConfirmTimer > 0)
-                {
-                    restartConfirmTimer = 0;
-                    RestartGameButton.Restart();
-                    scenes.ChangeScene(SceneId.Pen);
-                }
-                else
-                {
-                    restartConfirmTimer = 3f;
-                    Toast.Show("Click Restart again to wipe your ranch!", Toast.Bad);
-                }
-            }
+            if (UI.Button(new Rectangle(10, height - 44, 80, 34), "Menu", fontSize: 20))
+                MenuRequested = true; // saves and goes back to the title screen
         }
 
         private static void DrawIcon(SceneId id, Rectangle box)

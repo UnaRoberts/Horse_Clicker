@@ -22,8 +22,8 @@ namespace HorseClicker
         // Layout
         private const int StripWidth = 90;
         private const int BottomBarHeight = 60;
-        private static int StripX => Raylib.GetScreenWidth() - Store.Width - StripWidth;
-        private static Rectangle Fence => new(Sidebar.Width + 10, 10, StripX - Sidebar.Width - 20, Raylib.GetScreenHeight() - BottomBarHeight - 20);
+        private static int StripX => Game.ScreenWidth - Store.Width - StripWidth;
+        private static Rectangle Fence => new(Sidebar.Width + 10, 10, StripX - Sidebar.Width - 20, Game.ScreenHeight - BottomBarHeight - 20);
         private static Rectangle BaleArea => new(StripX + 5, 14, StripWidth - 10, 70);
 
         // Hay dragging
@@ -176,7 +176,7 @@ namespace HorseClicker
         private void DrawPen(GameState s)
         {
             Rectangle f = Fence;
-            Raylib.DrawRectangleRec(f, new Color(250, 252, 245, 255));
+            Raylib.DrawRectangleRec(f, Color.White);
             UI.Picture(Art.Pen, f, Art.FenceInk);
             DrawHint(s, f);
 
@@ -232,7 +232,7 @@ namespace HorseClicker
         private void DrawStrip(GameState s)
         {
             int x = StripX;
-            int h = Raylib.GetScreenHeight();
+            int h = Game.ScreenHeight;
             Raylib.DrawLine(x, 0, x, h, new Color(200, 200, 200, 255));
 
             // Hay bale: click to gather, drag to feed
@@ -241,7 +241,7 @@ namespace HorseClicker
             if (hover) UI.ShowHandCursor();
             float squish = 1f - baleSquish * 0.12f;
             Rectangle pic = new(bale.X + bale.Width * (1 - squish) / 2, bale.Y + 4 + bale.Height * (1 - squish), bale.Width * squish, (bale.Height - 18) * squish);
-            if (hover) Raylib.DrawRectangleRec(bale, new Color(255, 245, 210, 255));
+            if (hover) Raylib.DrawRectangleRec(bale, UI.Hover);
             UI.PictureFit(Art.Hay, pic, Art.HayInk);
             UI.TextCentered($"+{s.HayPerClick}", (int)(bale.X + bale.Width / 2), (int)(bale.Y + bale.Height - 12), 10, UI.Muted);
 
@@ -263,7 +263,7 @@ namespace HorseClicker
 
         private void DrawBottomBar(GameState s)
         {
-            int y = Raylib.GetScreenHeight() - BottomBarHeight + 8;
+            int y = Game.ScreenHeight - BottomBarHeight + 8;
             int x = Sidebar.Width + 20;
 
             // Horses: 3/5 ^

@@ -15,10 +15,14 @@ namespace HorseClicker
         public static Texture2D Earth;
         public static Texture2D Unicorn;
         public static Texture2D Pegasus;
+        public static Texture2D EarthBig, UnicornBig, PegasusBig; // clean (not thickened) copies for drawing large
         public static Texture2D Hay;
         public static Texture2D Home;
         public static Texture2D Pen;
         public static Texture2D FinishFlag;
+
+        // Makes ink pictures crisp when drawn much bigger than they are (see SharpInkShader below)
+        public static Shader SharpInk;
 
         // Ink colours for each horse type (GDD 2.1: "Subtle Visual Differences")
         public static readonly Color EarthInk = new(70, 45, 25, 255);
@@ -36,17 +40,48 @@ namespace HorseClicker
             Earth = LoadInk(Path.Combine(dir, "Horses", "Horse.png"));
             Unicorn = LoadInk(Path.Combine(dir, "Horses", "Unicorn.png"));
             Pegasus = LoadInk(Path.Combine(dir, "Horses", "Pegasus.png"));
+            EarthBig = LoadInk(Path.Combine(dir, "Horses", "Horse.png"), thicken: false, boost: 1.5f);
+            UnicornBig = LoadInk(Path.Combine(dir, "Horses", "Unicorn.png"), thicken: false, boost: 1.5f);
+            PegasusBig = LoadInk(Path.Combine(dir, "Horses", "Pegasus.png"), thicken: false, boost: 1.5f);
+            SharpInk = Raylib.LoadShaderFromMemory(null!, SharpInkShader); // null = raylib's default vertex shader
             Hay = LoadInk(Path.Combine(dir, "Assets", "Hay.png"));
-            Home = LoadInk(Path.Combine(dir, "Assets", "Home.png"));
+            Home = LoadInk(Path.Combine(dir, "Assets", "Home.png"), thicken: false, boost: 1f); // boost 1 = exact original shading
             Pen = LoadInk(Path.Combine(dir, "Assets", "Pen.png"), thicken: false);
-            FinishFlag = LoadInk(Path.Combine(dir, "Assets", "Finish_Line.png"));
+            FinishFlag = LoadInk(Path.Combine(dir, "Assets", "Finish_Line.png"), thicken: false, boost: 1f);
         }
+
+        /// <summary>
+        /// When a small picture is stretched big, its soft edges turn into a grainy blur.
+        /// This shader snaps each pixel to "ink" or "paper" with a tiny smooth edge, so the
+        /// stretched ASCII stays crisp. If it ever fails to compile, raylib just uses its normal shader.
+        /// </summary>
+        private const string SharpInkShader = @"#version 330
+in vec2 fragTexCoord;
+in vec4 fragColor;
+uniform sampler2D texture0;
+uniform vec4 colDiffuse;
+out vec4 finalColor;
+void main()
+{
+    vec4 texel = texture(texture0, fragTexCoord);
+    float ink = smoothstep(0.25, 0.5, texel.a);
+    finalColor = vec4(texel.rgb, 1.0) * colDiffuse * fragColor;
+    finalColor.a = ink * colDiffuse.a * fragColor.a;
+}";
 
         public static Texture2D HorseTexture(HorseType type) => type switch
         {
             HorseType.Unicorn => Unicorn,
             HorseType.Pegasus => Pegasus,
             _ => Earth,
+        };
+
+        /// <summary> For drawing a horse bigger than its picture (e.g. the title screen). </summary>
+        public static Texture2D HorseTextureBig(HorseType type) => type switch
+        {
+            HorseType.Unicorn => UnicornBig,
+            HorseType.Pegasus => PegasusBig,
+            _ => EarthBig,
         };
 
         public static Color HorseInk(HorseType type) => type switch
@@ -56,7 +91,7 @@ namespace HorseClicker
             _ => EarthInk,
         };
 
-        private static Texture2D LoadInk(string path, bool thicken = true)
+        private static Texture2D LoadInk(string path, bool thicken = true, float boost = InkBoost)
         {
             if (!File.Exists(path))
             {
@@ -112,7 +147,7 @@ namespace HorseClicker
             {
                 for (int x = 0; x < w; x++)
                 {
-                    float alpha = Math.Clamp(thick[y * w + x] * InkBoost, 0f, 1f);
+                    float alpha = Math.Clamp(thick[y * w + x] * boost, 0f, 1f);
                     if (alpha > 0.02f)
                         Raylib.ImageDrawPixel(ref ink, x, y, new Color((byte)255, (byte)255, (byte)255, (byte)(alpha * 255)));
                 }

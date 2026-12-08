@@ -4,44 +4,114 @@ namespace HorseClicker
 {
     /// <summary>
     /// Do not put one billion things in here,
-    /// The game: loads the save, runs the current scene, draws the sidebar and pop-ups.
+    /// The game: starts on the title screen, then runs the current scene, sidebar and pop-ups.
     /// </summary>
     internal class Game
     {
+        // The game is always drawn on a 1100 x 660 canvas. Program.cs stretches it to fit the window,
+        // so ALWAYS use these instead of Raylib.GetScreenWidth()/GetScreenHeight() for layout.
         public const int ScreenWidth = 1100;
         public const int ScreenHeight = 660;
 
-        private readonly SceneManager scenes; // the scenes in the game
-        private readonly Sidebar sidebar;
+        public bool QuitRequested { get; private set; }
+
+        private readonly TitleScreen title = new();
+        private bool onTitle = true;       // title screen showing (no saving, no ticking)
+        private SceneManager scenes;       // the scenes in the game
+        private Sidebar sidebar;
         private float autosaveTimer = AutosaveSeconds;
         private const float AutosaveSeconds = 20f;
         private bool showVictory;
 
         public Game()
         {
-            Console.Title = "My Multiple Ponies";
+            Console.Title = TitleScreen.Title;
             Art.LoadAll();
+            Settings.Load();
+            RunHistory.Load();
+            Settings.ApplyFullscreen();
 
-            GameState? saved = LoadGameFile.Load(SaveButton.SavePath);
-            if (saved != null)
-                GameState.Current = saved;
-            else
-                Toast.Show("Welcome to your ranch! Buy your first horse ->", Toast.Good);
-
-            // This is where we would add more scenes to the game
             scenes = new SceneManager();
-            scenes.ChangeScene(SceneId.Pen);
-
             sidebar = new Sidebar(scenes);
+            title.Refresh();
         }
 
+        // ------------------------------------------------------------------ title <-> playing
+        private void StartPlaying(GameState state)
+        {
+            GameState.Current = state;
+            Toast.Clear();
+            FloatingText.Clear();
+
+            // Fresh scenes so nothing from an older game (picked horses, old races) hangs around
+            scenes = new SceneManager();
+            sidebar = new Sidebar(scenes);
+            scenes.ChangeScene(SceneId.Pen);
+
+            showVictory = false;
+            autosaveTimer = AutosaveSeconds;
+            onTitle = false;
+        }
+
+        private void HandleTitleChoice(TitleScreen.Choice choice)
+        {
+            switch (choice)
+            {
+                case TitleScreen.Choice.LoadGame:
+                    GameState? saved = LoadGameFile.Load(SaveButton.SavePath);
+                    if (saved == null)
+                    {
+                        Toast.Show("Couldn't load that save :(", Toast.Bad);
+                        title.Refresh();
+                        return;
+                    }
+                    if (saved.RunNumber == 0) saved.RunNumber = RunHistory.NumberForOldSave();
+                    StartPlaying(saved);
+                    // LoadGameFile may have queued an "offline hay" message; show it after Toast.Clear()
+                    if (LoadGameFile.LastOfflineMessage != null) Toast.Show(LoadGameFile.LastOfflineMessage, Toast.Good);
+                    Toast.Show("Welcome back to your ranch!", Toast.Good);
+                    break;
+
+                case TitleScreen.Choice.NewGame:
+                    RestartGameButton.Restart(); // wipes the old save, makes a new GameState
+                    GameState.Current.RunNumber = RunHistory.StartNewRun();
+                    StartPlaying(GameState.Current);
+                    Toast.Show("Welcome to your ranch! Buy your first horse ->", Toast.Good);
+                    SaveButton.Save(GameState.Current);
+                    break;
+
+                case TitleScreen.Choice.Quit:
+                    QuitRequested = true;
+                    break;
+            }
+        }
+
+        /// <summary> Sidebar "Menu" button: save and go back to the title screen. </summary>
+        private void ReturnToTitle()
+        {
+            scenes.CurrentScene.OnExit(); // e.g. a battle in progress counts as a retreat
+            SaveButton.Save(GameState.Current);
+            Toast.Clear();
+            FloatingText.Clear();
+            onTitle = true;
+            title.Refresh();
+        }
+
+        // ------------------------------------------------------------------ loop
         public void Update()
         {
             float deltaTime = MathF.Min(Raylib.GetFrameTime(), 0.1f); // don't jump ahead after a lag spike
-            GameState state = GameState.Current;
 
             Toast.Update(deltaTime);
             FloatingText.Update(deltaTime);
+
+            if (onTitle)
+            {
+                title.Update(deltaTime);
+                return;
+            }
+
+            GameState state = GameState.Current;
             state.Tick(deltaTime);
 
             if (state.HasWon && !state.HasSeenVictory)
@@ -56,7 +126,7 @@ namespace HorseClicker
             if (autosaveTimer <= 0)
             {
                 autosaveTimer = AutosaveSeconds;
-                SaveButton.Save(state);
+                if (Settings.Autosave) SaveButton.Save(state);
             }
 
 #if DEBUG
@@ -70,6 +140,17 @@ namespace HorseClicker
         public void Draw()
         {
             UI.BeginFrameCursor();
+            UI.Blocked = false; // pop-ups switch this on for themselves each frame
+
+            if (onTitle)
+            {
+                TitleScreen.Choice choice = title.Draw();
+                Toast.Draw(Game.ScreenWidth / 2);
+                if (Settings.ShowFps) Raylib.DrawFPS(Game.ScreenWidth - 90, 8);
+                UI.ApplyCursor();
+                HandleTitleChoice(choice);
+                return;
+            }
 
             scenes.Draw(); // draw the current scene
             sidebar.Draw();
@@ -77,22 +158,30 @@ namespace HorseClicker
             Toast.Draw(scenes.CurrentScene.ToastCenterX);
 
             if (showVictory) DrawVictory();
+            if (Settings.ShowFps) Raylib.DrawFPS(Game.ScreenWidth - 90, Game.ScreenHeight - 24);
             UI.ApplyCursor();
+
+            if (sidebar.MenuRequested)
+            {
+                sidebar.MenuRequested = false;
+                ReturnToTitle();
+            }
         }
 
         public void Shutdown()
         {
-            SaveButton.Save(GameState.Current);
+            // Only save if a game is actually running (the title screen must never overwrite your save)
+            if (!onTitle) SaveButton.Save(GameState.Current);
         }
 
         // (GDD 1.2 step 5) "Repeat until you've won all battles"
         private void DrawVictory()
         {
             GameState s = GameState.Current;
-            int w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+            int w = Game.ScreenWidth, h = Game.ScreenHeight;
             Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
 
-            Rectangle box = new(w / 2 - 280, h / 2 - 200, 560, 400);
+            Rectangle box = new(w / 2 - 280, h / 2 - 240, 560, 480);
             Raylib.DrawRectangleRec(box, UI.Paper);
             Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
 
@@ -101,7 +190,13 @@ namespace HorseClicker
             UI.TextCentered("YOU WIN!", cx, y, 40, Color.Black); y += 50;
             UI.TextCentered("Every ranch in the land bows to your ponies.", cx, y, 20, Color.DarkGray); y += 36;
 
-            UI.PictureFit(Art.Unicorn, new Rectangle(cx - 70, y, 140, 100), Art.UnicornInk); y += 112;
+            UI.PictureFit(Art.Unicorn, new Rectangle(cx - 60, y, 120, 80), Art.UnicornInk); y += 88;
+
+            // The speedrun clock: play time from New Game until this win
+            Run? best = RunHistory.Best(1).FirstOrDefault();
+            bool newBest = best != null && Math.Abs(best.Seconds - s.RunSeconds) < 0.5;
+            UI.TextCentered($"Your time: {UI.Time(s.RunSeconds)}", cx, y, 30, UI.MoneyGreen); y += 34;
+            UI.TextCentered(newBest ? "NEW PERSONAL BEST!" : best != null ? $"Best: {UI.Time(best.Seconds)}" : "", cx, y, 10, newBest ? Art.UnicornInk : UI.Muted); y += 20;
 
             string[] stats =
             {
@@ -109,6 +204,7 @@ namespace HorseClicker
                 $"Races won: {s.RacesWon} / {s.RacesRun}",
                 $"Battles won: {s.BattlesWon}",
                 $"Brave horses lost: {s.HorsesLost}",
+                "See all your runs in Stats on the title screen.",
             };
             foreach (string line in stats)
             {

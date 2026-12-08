@@ -46,6 +46,8 @@ public static class SaveButton
             sb.AppendLine($"battlesLost: {s.BattlesLost}");
             sb.AppendLine($"horsesLost: {s.HorsesLost}");
             sb.AppendLine($"totalEarned: {s.TotalEarned}");
+            sb.AppendLine($"runSeconds: {s.RunSeconds.ToString("0.#", inv)}");
+            sb.AppendLine($"runNumber: {s.RunNumber}");
             sb.AppendLine($"lastSaved: {DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
             // one line per horse:  horse: Name|Type|Size|Fitness
             foreach (Horse h in s.Horses)

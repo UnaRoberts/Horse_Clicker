@@ -1,7 +1,8 @@
 namespace HorseClicker;
 
 /// <summary>
-/// Wipes the save and starts a brand-new ranch. The sidebar asks "Sure?" first.
+/// Wipes the save and starts a brand-new ranch. Used by "New Game" on the title screen
+/// (which asks "Start a new ranch?" first if there's a save).
 /// </summary>
 public static class RestartGameButton
 {
@@ -20,6 +21,5 @@ public static class RestartGameButton
         GameState.Current = new GameState();
         Toast.Clear();
         FloatingText.Clear();
-        Toast.Show("A fresh new ranch! Buy your first horse.", Toast.Good);
     }
 }

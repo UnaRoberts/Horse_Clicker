@@ -111,7 +111,7 @@
         // (GDD 5.4) Buying / selling hay at the farmer's market
         public const int HayBundleSize = 10;
         public const long HayBundleCost = 12;
-        public const float HaySellPrice = 0.5f; // $ per hay
+        public const long HaySellPrice = 1; // $ per hay
 
         // ---------------------------------------------------------------- stablehands (GDD 5.3)
         public const int MaxStablehands = 6;
@@ -138,7 +138,9 @@
         };
 
         // ---------------------------------------------------------------- battles (GDD 3)
-        public const int MaxBattleTeam = 5;
+        // Team sizes are per territory now (see MinTeam / MaxTeam in Territories below)
+        public const int AllHorses = int.MaxValue;   // "no limit: send as many as you own"
+        public const int AllInEnemyMax = 20;         // final battle, risking it all: the enemy brings up to 20
         public const float BattleMoveSpeed = 90f;      // pixels per second
         public const float AttackInterval = 1.0f;      // seconds between hits
         public const float PegasusMoveBonus = 1.35f;   // Pegasus fly in faster
@@ -158,13 +160,16 @@
 
         // (GDD 3.3) Territory: conquer them all to win the game.
         // SizeWeights = chance of Small / Medium / Large enemies
+        // MinTeam / MaxTeam = how many of your horses you must / may send
+        // The LAST territory can only be conquered by risking it all (sending every horse you own),
+        // and conquering it wins the game.
         public static readonly Territory[] Territories =
         {
-            new("Mudflat Meadow",     Reward: 300,   SizeWeights: new[] { 8, 2, 0 }, MagicChance: 0.10f),
-            new("Thistle Hollow",     Reward: 800,   SizeWeights: new[] { 4, 5, 1 }, MagicChance: 0.30f),
-            new("Crooked Creek Ranch",Reward: 2000,  SizeWeights: new[] { 1, 5, 4 }, MagicChance: 0.50f),
-            new("Ironhoof Hills",     Reward: 5000,  SizeWeights: new[] { 0, 3, 7 }, MagicChance: 0.70f),
-            new("The Glue Factory",   Reward: 15000, SizeWeights: new[] { 0, 1, 9 }, MagicChance: 0.95f),
+            new("Mudflat Meadow",     Reward: 300,   SizeWeights: new[] { 8, 2, 0 }, MagicChance: 0.10f, MinTeam: 1,  MaxTeam: 5),
+            new("Thistle Hollow",     Reward: 800,   SizeWeights: new[] { 4, 5, 1 }, MagicChance: 0.30f, MinTeam: 1,  MaxTeam: 5),
+            new("Crooked Creek Ranch",Reward: 2000,  SizeWeights: new[] { 1, 5, 4 }, MagicChance: 0.50f, MinTeam: 5,  MaxTeam: 8),
+            new("Ironhoof Hills",     Reward: 5000,  SizeWeights: new[] { 0, 3, 7 }, MagicChance: 0.70f, MinTeam: 10, MaxTeam: 12),
+            new("The Glue Factory",   Reward: 15000, SizeWeights: new[] { 0, 1, 9 }, MagicChance: 0.95f, MinTeam: 15, MaxTeam: AllHorses),
         };
     }
 
@@ -172,5 +177,10 @@
 
     /// <param name="SizeWeights">chance of Small / Medium / Large enemies</param>
     /// <param name="MagicChance">chance an enemy is a Unicorn/Pegasus instead of an Earth horse</param>
-    public record Territory(string Name, long Reward, int[] SizeWeights, float MagicChance);
+    /// <param name="MinTeam">fewest of your horses you can send</param>
+    /// <param name="MaxTeam">most of your horses you can send (Balance.AllHorses = no limit)</param>
+    public record Territory(string Name, long Reward, int[] SizeWeights, float MagicChance, int MinTeam, int MaxTeam)
+    {
+        public string TeamSizeText => MaxTeam == Balance.AllHorses ? $"{MinTeam}+ horses" : MinTeam == MaxTeam ? $"{MinTeam} horses" : $"{MinTeam}-{MaxTeam} horses";
+    }
 }

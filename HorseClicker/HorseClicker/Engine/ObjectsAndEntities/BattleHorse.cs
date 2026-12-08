@@ -59,11 +59,13 @@ namespace HorseClicker
         }
 
         /// <summary> Close enough to bite? (side by side, roughly the same height) </summary>
-        public bool InReach(BattleHorse other)
+        /// <param name="boost">0 normally. Grows if nobody has landed a hit for a while (anti-stalemate).</param>
+        public bool InReach(BattleHorse other, float boost = 0f)
         {
             float dx = MathF.Abs(other.Position.X - Position.X);
             float dy = MathF.Abs(other.Position.Y - Position.Y);
-            return dx < (Width + other.Width) * 0.42f && dy < (Height + other.Height) * 0.35f;
+            return dx < (Width + other.Width) * 0.45f * (1f + boost)
+                && dy < (Height + other.Height) * 0.5f * (1f + boost);
         }
 
         public void Die()

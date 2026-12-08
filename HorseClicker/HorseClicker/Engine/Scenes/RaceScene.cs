@@ -27,8 +27,8 @@ namespace HorseClicker
         private float restGiven;
 
         private static float LaneTop => 50;
-        private static float LaneHeight => (Raylib.GetScreenHeight() - LaneTop) / LaneCount;
-        private static float FinishX => Raylib.GetScreenWidth() - 50;
+        private static float LaneHeight => (Game.ScreenHeight - LaneTop) / LaneCount;
+        private static float FinishX => Game.ScreenWidth - 50;
 
         public override void OnEnter()
         {
@@ -173,13 +173,13 @@ namespace HorseClicker
             }
 
             League league = Balance.Leagues[chosenLeague];
-            UI.TextCentered(league.Name, Sidebar.Width + (Raylib.GetScreenWidth() - Sidebar.Width) / 2, 12, 20, Color.Black);
+            UI.TextCentered(league.Name, Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2, 12, 20, Color.Black);
 
             if (phase == Phase.Countdown)
             {
                 string n = countdown > 2 ? "3" : countdown > 1 ? "2" : countdown > 0.15f ? "1" : "GO!";
-                int cx = Sidebar.Width + (Raylib.GetScreenWidth() - Sidebar.Width) / 2;
-                UI.TextCentered(n, cx, Raylib.GetScreenHeight() / 2 - 40, 80, Color.Black);
+                int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
+                UI.TextCentered(n, cx, Game.ScreenHeight / 2 - 40, 80, Color.Black);
             }
 
             if (phase == Phase.Results) DrawResults();
@@ -187,13 +187,13 @@ namespace HorseClicker
 
         private void DrawTrack()
         {
-            int screenW = Raylib.GetScreenWidth();
-            int screenH = Raylib.GetScreenHeight();
+            int screenW = Game.ScreenWidth;
+            int screenH = Game.ScreenHeight;
 
             // Your lane is highlighted
             RaceHorse? mine = racers.FirstOrDefault(r => r.IsPlayer);
             if (mine != null)
-                Raylib.DrawRectangle(Sidebar.Width, (int)(mine.Position.Y - LaneHeight * 0.55f), screenW - Sidebar.Width, (int)LaneHeight, new Color(255, 248, 215, 255));
+                Raylib.DrawRectangle(Sidebar.Width, (int)(mine.Position.Y - LaneHeight * 0.55f), screenW - Sidebar.Width, (int)LaneHeight, new Color(238, 238, 238, 255)); // your lane: light grey
 
             //  - - - - - -
             for (int lane = 0; lane <= LaneCount; lane++)
@@ -214,7 +214,7 @@ namespace HorseClicker
 
         private void DrawResults()
         {
-            int cx = Sidebar.Width + (Raylib.GetScreenWidth() - Sidebar.Width) / 2;
+            int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
             Rectangle box = new(cx - 230, 150, 460, 360);
             Raylib.DrawRectangleRec(box, new Color(255, 255, 255, 240));
             Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
@@ -253,8 +253,8 @@ namespace HorseClicker
         {
             GameState s = GameState.Current;
             int left = Sidebar.Width + 20;
-            int screenW = Raylib.GetScreenWidth();
-            int screenH = Raylib.GetScreenHeight();
+            int screenW = Game.ScreenWidth;
+            int screenH = Game.ScreenHeight;
 
             Raylib.DrawText("The Racetrack", left, 16, 40, Color.Black);
 
@@ -273,7 +273,7 @@ namespace HorseClicker
             if (Input.IsOver(listArea)) pickScroll -= Input.Wheel * 30;
             pickScroll = Math.Clamp(pickScroll, 0, MathF.Max(0, rows * (cardH + gap) - listArea.Height));
 
-            Raylib.BeginScissorMode((int)listArea.X, (int)listArea.Y, (int)listArea.Width, (int)listArea.Height);
+            UI.BeginClip(listArea);
             for (int i = 0; i < s.Horses.Count; i++)
             {
                 Horse h = s.Horses[i];
@@ -291,7 +291,7 @@ namespace HorseClicker
                 string status = h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
                 Raylib.DrawText(status, x + 84, y + 45, 10, h.IsRested ? UI.MoneyGreen : Toast.Bad);
             }
-            Raylib.EndScissorMode();
+            UI.EndClip();
 
             // --- 2. pick a league
             int rx = left + cols * (cardW + gap) + 16;

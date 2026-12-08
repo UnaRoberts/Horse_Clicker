@@ -11,13 +11,33 @@ namespace HorseClicker
     /// </summary>
     public static class UI
     {
+        // Set by Program.cs every frame: how the 1100x660 game is zoomed to fit the window
+        public static float CanvasScale = 1f;
+        public static Vector2 CanvasOffset = Vector2.Zero;
+
+        /// <summary>
+        /// Only draw inside this rectangle (game coordinates) until EndClip().
+        /// Use this instead of Raylib.BeginScissorMode, which works in real window pixels.
+        /// </summary>
+        public static void BeginClip(Rectangle r)
+        {
+            Raylib.BeginScissorMode(
+                (int)(CanvasOffset.X + r.X * CanvasScale), (int)(CanvasOffset.Y + r.Y * CanvasScale),
+                (int)MathF.Ceiling(r.Width * CanvasScale), (int)MathF.Ceiling(r.Height * CanvasScale));
+        }
+
+        public static void EndClip() => Raylib.EndScissorMode();
+
         public static readonly Color Paper = new(252, 250, 244, 255);
         public static readonly Color Hover = new(235, 235, 235, 255);
         public static readonly Color Disabled = new(225, 225, 225, 255);
         public static readonly Color Ink = Color.Black;
         public static readonly Color Muted = new(110, 110, 110, 255);
         public static readonly Color MoneyGreen = new(20, 120, 40, 255);
-        public static readonly Color Selected = new(255, 236, 170, 255);
+        public static readonly Color Selected = new(205, 205, 205, 255); // picked cards / ON toggles (light grey)
+
+        /// <summary> While true, UI.Button ignores clicks (used under pop-up windows). </summary>
+        public static bool Blocked;
 
         public static bool Button(Rectangle r, string label, bool enabled = true, int fontSize = 20, string? subLabel = null, bool selected = false)
         {
@@ -39,9 +59,9 @@ namespace HorseClicker
                 TextCentered(subLabel, (int)(r.X + r.Width / 2), top + fontSize + 4, 10, enabled ? MoneyGreen : Muted);
             }
 
-            if (hover && enabled) UI.ShowHandCursor();
+            if (hover && enabled && !Blocked) UI.ShowHandCursor();
 
-            return enabled && Input.ClickedOn(r);
+            return enabled && !Blocked && Input.ClickedOn(r);
         }
 
         public static void TextCentered(string text, int centerX, int y, int fontSize, Color color)
@@ -65,8 +85,8 @@ namespace HorseClicker
             int h = lines.Length * 14 + 10;
             int x = (int)at.X + 16;
             int y = (int)at.Y + 16;
-            if (x + w > Raylib.GetScreenWidth()) x = (int)at.X - w - 8;
-            if (y + h > Raylib.GetScreenHeight()) y = (int)at.Y - h - 8;
+            if (x + w > Game.ScreenWidth) x = (int)at.X - w - 8;
+            if (y + h > Game.ScreenHeight) y = (int)at.Y - h - 8;
 
             Raylib.DrawRectangle(x, y, w, h, Paper);
             Raylib.DrawRectangleLines(x, y, w, h, Ink);
@@ -85,6 +105,13 @@ namespace HorseClicker
             if (wantedCursor == currentCursor) return;
             currentCursor = wantedCursor;
             Raylib.SetMouseCursor(currentCursor);
+        }
+
+        /// <summary> 75.3 -> "1:15", 3725 -> "1:02:05" </summary>
+        public static string Time(double seconds)
+        {
+            TimeSpan t = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
         }
 
         public static string Money(long amount) => amount >= 100_000 ? $"${amount / 1000}k" : $"${amount}";

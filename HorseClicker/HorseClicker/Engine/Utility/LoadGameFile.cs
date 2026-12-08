@@ -8,8 +8,13 @@ namespace HorseClicker;
 /// </summary>
 public static class LoadGameFile
 {
-    public static GameState? Load(string path)
+    /// <summary> "While you were away..." text from the last load (null if nothing happened). </summary>
+    public static string? LastOfflineMessage { get; private set; }
+
+    /// <param name="applyOfflineProgress">false = just peek at the save (the title screen does this)</param>
+    public static GameState? Load(string path, bool applyOfflineProgress = true)
     {
+        LastOfflineMessage = null;
         if (!File.Exists(path)) return null;
 
         try
@@ -44,6 +49,8 @@ public static class LoadGameFile
                     case "battlesLost": s.BattlesLost = int.Parse(value, inv); break;
                     case "horsesLost": s.HorsesLost = int.Parse(value, inv); break;
                     case "totalEarned": s.TotalEarned = long.Parse(value, inv); break;
+                    case "runSeconds": s.RunSeconds = double.Parse(value, inv); break;
+                    case "runNumber": s.RunNumber = int.Parse(value, inv); break;
                     case "lastSaved": lastSaved = long.Parse(value, inv); break;
                     case "horse":
                         string[] p = value.Split('|');
@@ -62,12 +69,12 @@ public static class LoadGameFile
             for (int i = 0; i < handCount; i++) s.Stablehands.Add(new StableHand());
 
             // Idle progress while the game was closed (capped by barn size anyway)
-            if (lastSaved > 0 && s.Stablehands.Count > 0)
+            if (applyOfflineProgress && lastSaved > 0 && s.Stablehands.Count > 0)
             {
                 double secondsAway = Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastSaved, 0, 60 * 60 * 24);
                 double gathered = s.AddHay(s.HayPerSecond * secondsAway);
                 if (gathered >= 1)
-                    Toast.Show($"While you were away, your stablehands gathered {(int)gathered} hay.", Toast.Good);
+                    LastOfflineMessage = $"While you were away, your stablehands gathered {(int)gathered} hay.";
             }
 
             return s;

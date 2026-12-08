@@ -17,7 +17,7 @@ namespace HorseClicker
         public void ClearComponents() => _components.Clear();
 
         // Where pop-up messages are centred (the pen scene centres them over the pen)
-        public virtual int ToastCenterX => Raylib_cs.Raylib.GetScreenWidth() / 2 + Sidebar.Width / 2;
+        public virtual int ToastCenterX => Game.ScreenWidth / 2 + Sidebar.Width / 2;
 
         public virtual void OnEnter() { }
         public virtual void OnExit() { }
