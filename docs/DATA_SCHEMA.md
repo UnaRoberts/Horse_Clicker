@@ -2,7 +2,7 @@
 
 The game keeps its data in two places:
 
-1. **Save data**, which changes as you play: `GameState` in memory, saved to `save.txt` on disk.
+1. **Save data**, which changes as you play: `GameState` in memory, saved to one of 6 save-slot files (`saves/slot1.txt` … `slot6.txt`) on disk.
 2. **Game design data**, which is fixed: `Balance.cs` (prices, stat tables, leagues, territories).
 
 - [1. Entity relationship diagram](#1-entity-relationship-diagram)
@@ -33,6 +33,7 @@ erDiagram
 
     GAMESTATE {
         string playerName
+        string ranchName
         long money
         double hay
         int penLevel "0-4"
@@ -117,19 +118,21 @@ The upper-case tables other than `GAMESTATE`, `HORSE` and `STABLEHAND` are **loo
 
 | | |
 |---|---|
-| Windows path | `%APPDATA%\MyMultiplePonies\save.txt` (e.g. `C:\Users\logan\AppData\Roaming\MyMultiplePonies\save.txt`) |
-| Fallback | `<game folder>\MyMultiplePonies\save.txt` if AppData isn't available |
+| Windows path | `%APPDATA%\MyMultiplePonies\saves\slot1.txt` … `slot6.txt` (e.g. `C:\Users\logan\AppData\Roaming\MyMultiplePonies\saves\slot1.txt`) |
+| Fallback | `<game folder>\MyMultiplePonies\saves\…` if AppData isn't available |
+| Slots | 6 (`SaveSlots.Count`). `SaveSlots.Current` is the slot being played; `SaveButton` always writes that one. An old single `save.txt` is moved into the first empty slot on start-up. |
 | In git? | **No.** It's outside the repo, and `.gitignore` also lists `MyMultiplePonies/`, `save.txt`, `save.txt.tmp` |
 | Format | Plain text, one `key: value` per line (same style as `Engine/UNLOCKED.txt`) |
 | Numbers | Invariant culture (`.` for decimals, whatever the PC's language) |
 | Written by | `SaveButton.Save()`: autosave every 20s, after every battle, on Save click, on window close |
-| Read by | `LoadGameFile.Load()` once at start-up |
-| Safe write | Writes `save.txt.tmp` first, then renames it over `save.txt` (a crash can't corrupt the old save) |
+| Read by | `LoadGameFile.Load()`: peeked at by the title screen for every slot, loaded for real when you pick one |
+| Safe write | Writes `slotN.txt.tmp` first, then renames it over `slotN.txt` (a crash can't corrupt the old save) |
 
 Example:
 
 ```text
 playerName: unknown
+ranchName: Sparkle Ranch
 money: 1240
 hayNumOwned: 37.25
 penLevel: 1
@@ -156,7 +159,8 @@ horse: Comet|Pegasus|Medium|7
 
 | Key | Type | Valid range | Default (new game) | Meaning |
 |---|---|---|---|---|
-| `playerName` | string | any | `unknown` | Not used yet (room for a name screen) |
+| `playerName` | string | any | `unknown` | Not used yet |
+| `ranchName` | string | 1–20 chars, no `\|` | typed on New Game | Shown on the save slots. Old saves without it show as "Ranch N" (N = slot) |
 | `money` | long | ≥ 0 | 60 | Dollars in the wallet |
 | `hayNumOwned` | double | 0 … barn capacity | 10 | Hay. Fractional because stablehands gather fractions per frame |
 | `penLevel` | int | 0–5 | 0 | Index into `Balance.PenCapacity` (3/5/8/12/16/25) |
@@ -239,13 +243,13 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 
 ## 7. Settings & runs files
 
-Both sit next to `save.txt` and are **not** wiped by New Game.
+Both sit in the `MyMultiplePonies` folder (next to the `saves` folder), are **shared by all 6 save slots**, and are **not** wiped by New Game or Delete.
 
 **`runs.txt`** – every finished game (New Game → winning the final battle), used by **Stats** on the title screen:
 
 ```text
 runsStarted: 3
-run: 2026-12-08 15:04|2745.3|2
+run: 2026-12-08 15:04|2745.3|2|Sparkle Ranch
 runHorse: Buttercup|Earth|Large|survived
 runHorse: Comet|Pegasus|Large|fell
 ```
@@ -253,7 +257,7 @@ runHorse: Comet|Pegasus|Large|fell
 | Line | Fields |
 |---|---|
 | `runsStarted:` | how many New Games have ever been started (the next one gets this + 1) |
-| `run:` | date (`yyyy-MM-dd HH:mm`, local) `\|` play-time seconds `\|` run number |
+| `run:` | date (`yyyy-MM-dd HH:mm`, local) `\|` play-time seconds `\|` run number `\|` ranch name (older lines have no name) |
 | `runHorse:` | name `\|` type `\|` size `\|` `survived` or `fell` (belongs to the `run:` above it) |
 
 **`settings.txt`**:
@@ -267,11 +271,11 @@ runHorse: Comet|Pegasus|Large|fell
 
 ## 8. Load / save rules
 
-The app opens on the title screen. It only *peeks* at the save to fill the Load Game button. Nothing is saved until you pick Load Game or New Game.
+The app opens on the title screen. It only *peeks* at the 6 slots to fill the Load Game list. Nothing is saved until you pick a ranch to load or start a new one.
 
 ```mermaid
 flowchart TD
-    Start([Load Game clicked]) --> Exists{save.txt exists?}
+    Start([Load Game: slot N clicked]) --> Exists{slotN.txt exists?}
     Exists -- no --> New[new GameState<br/>$60, 10 hay]
     Exists -- yes --> Parse[Read each 'key: value' line]
     Parse --> Bad{Parse error?}
@@ -284,7 +288,8 @@ flowchart TD
     New --> Play
 
     Play --> Auto[Every 20s / after battle /<br/>Save button / window closed]
-    Auto --> Tmp[Write save.txt.tmp] --> Swap[Rename over save.txt]
+    Auto --> Tmp[Write slotN.txt.tmp] --> Swap[Rename over slotN.txt]
     Play --> Menu[Menu button] --> SaveMenu[Save] --> Title([Title screen])
-    Title --> NewGame["New Game (confirmed)"] --> Delete[Delete save.txt] --> New
+    Title --> NewGame["New Game: pick slot N<br/>(confirm if full), name the ranch"] --> Delete[Delete slotN.txt] --> New
+    Title --> DeleteBtn["Delete (confirmed)"] --> DeleteFile[Delete slotN.txt] --> Title
 ```

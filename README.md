@@ -27,12 +27,14 @@ languages : C#\
 
 ## How to play
 
-When you open the game you land on the **title screen**. It shows a random horse from your pen, big, with its name (or a plain horse if you have no save), plus Load Game (shows your saved money, horses and land), New Game, Settings, Credits and Quit.
+When you open the game you land on the **title screen**. It shows a random horse from the ranch you played last, big, with its name (or a plain horse if you have no save), plus Load Game, New Game, Stats, Settings, Credits and Quit.
+
+There are **6 save slots**. **Load Game** lists your saved ranches (name, money, horses, land, time); click one to play it, or **Delete** it (asks first). **New Game** lets you pick a slot (an empty one, or a full one to start over there, which asks first) and then **name your ranch**. Your best times in Stats are shared by every slot.
 
 ```mermaid
 flowchart LR
-    T([Title screen]) -- Load Game --> Ranch[Your saved ranch]
-    T -- New Game --> Fresh["Fresh ranch<br/>(asks first if a save exists)"]
+    T([Title screen]) -- "Load Game<br/>(pick 1 of 6 slots)" --> Ranch[Your saved ranch]
+    T -- "New Game<br/>(pick a slot, name your ranch)" --> Fresh["Fresh ranch<br/>(asks first if the slot is full)"]
     T -- Settings --> S["Fullscreen, Autosave,<br/>Confirm sell, Show FPS"]
     T -- Credits --> C[The team]
     Ranch -- "Menu button (saves)" --> T
@@ -148,7 +150,8 @@ flowchart LR
 | Scroll lists | Mouse wheel |
 | Save now | **Save** (bottom left) – it also autosaves |
 | Back to the title screen | **Menu** (bottom left) – saves first |
-| Start over | **Menu** → **New Game** → *Yes, start over* |
+| Start over | **Menu** → **New Game** → pick a slot → name your ranch |
+| Delete a save | **Menu** → **Load Game** → **Delete** next to the ranch → *Yes, delete it* |
 | Retreat from a battle | **Retreat** (bottom right during a fight) |
 | Fullscreen / autosave / FPS | Title screen → **Settings** (the window can also be resized by dragging) |
 | Cheats (Debug builds only) | **F9** +$1000 · **F10** +100 hay · **F11** conquer next territory |
@@ -197,7 +200,7 @@ flowchart TB
         Input
         Save["SaveButton<br/>LoadGameFile<br/>RestartGameButton"]
     end
-    Disk[("%APPDATA%\\MyMultiplePonies\\save.txt")]
+    Disk[("%APPDATA%\\MyMultiplePonies\\saves\\slot1-6.txt")]
 
     Program --> Game
     Game -- "until Load/New" --> TS
@@ -283,6 +286,7 @@ More diagrams (full class diagram, race/battle state machines, feeding sequence)
 | `Engine/Graphics/UI/UI.cs` | Buttons, bars, tooltips, `Toast`, `FloatingText`, stick figures. |
 | `Engine/Utility/Input.cs` | Mouse helpers (`Clicked`, `Held`, `Released`, `ClickedOn`). |
 | `Engine/Utility/SaveButton.cs` / `LoadGameFile.cs` / `RestartGameButton.cs` | Save, load (+ offline hay), wipe for New Game. |
+| `Engine/Utility/SaveSlots.cs` | The 6 save slots: which one is being played, file paths, ranch names, delete, moving an old `save.txt` into slot 1. |
 | `Engine/UNLOCKED.txt` | Example of the save file format. |
 | `Assets/` | ASCII-art PNGs (horses, hay, pen, home, finish flag). |
 | `docs/` | Progression, UML and data schema diagrams. |
@@ -295,10 +299,11 @@ Not used yet: `Animation.cs`, `AnimationManager.cs`, `HayBale.cs`, `TumbleWeed.c
 
 The game autosaves every 20 seconds, after every battle, and when you close it.
 
-- Save file: `%APPDATA%\MyMultiplePonies\save.txt` (outside the repo, so it never gets committed; `.gitignore` also blocks `save.txt` just in case).
-- Paste `%APPDATA%\MyMultiplePonies` into File Explorer to find it.
-- **New Game** on the title screen deletes it (it asks first).
-- Settings live next to it in `settings.txt`, so a new game keeps your settings.
+- 6 save slots: `%APPDATA%\MyMultiplePonies\saves\slot1.txt` … `slot6.txt` (outside the repo, so they never get committed).
+- An old single `save.txt` from before save slots is moved into slot 1 automatically.
+- Paste `%APPDATA%\MyMultiplePonies` into File Explorer to find them.
+- **New Game** in a full slot replaces it, and **Delete** removes it (both ask first).
+- Settings (`settings.txt`) and best times (`runs.txt`) are shared by every slot, so a new game keeps them.
 - Format and every key: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
 
 ---

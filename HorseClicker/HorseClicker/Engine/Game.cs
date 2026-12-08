@@ -31,6 +31,7 @@ namespace HorseClicker
             Art.LoadAll();
             Settings.Load();
             RunHistory.Load();
+            SaveSlots.MigrateOldSave(); // an old single save.txt becomes slot 1
             Settings.ApplyFullscreen();
 
             scenes = new SceneManager();
@@ -61,7 +62,8 @@ namespace HorseClicker
             switch (choice)
             {
                 case TitleScreen.Choice.LoadGame:
-                    GameState? saved = LoadGameFile.Load(SaveButton.SavePath);
+                    SaveSlots.Current = title.ChosenSlot;
+                    GameState? saved = SaveSlots.Load(SaveSlots.Current);
                     if (saved == null)
                     {
                         Toast.Show("Couldn't load that save :(", Toast.Bad);
@@ -72,11 +74,12 @@ namespace HorseClicker
                     StartPlaying(saved);
                     // LoadGameFile may have queued an "offline hay" message; show it after Toast.Clear()
                     if (LoadGameFile.LastOfflineMessage != null) Toast.Show(LoadGameFile.LastOfflineMessage, Toast.Good);
-                    Toast.Show("Welcome back to your ranch!", Toast.Good);
+                    Toast.Show($"Welcome back to {saved.RanchName}!", Toast.Good);
                     break;
 
                 case TitleScreen.Choice.NewGame:
-                    StartNewGame();
+                    SaveSlots.Current = title.ChosenSlot;
+                    StartNewGame(title.NewRanchName);
                     break;
 
                 case TitleScreen.Choice.Quit:
@@ -85,13 +88,17 @@ namespace HorseClicker
             }
         }
 
-        /// <summary> Wipes the old save and starts a brand-new ranch (title screen "New Game", or "Play again"). </summary>
-        private void StartNewGame()
+        /// <summary>
+        /// Starts a brand-new ranch in the current save slot, wiping whatever was there
+        /// (title screen "New Game", or "Play again" after winning).
+        /// </summary>
+        private void StartNewGame(string ranchName)
         {
-            RestartGameButton.Restart(); // wipes the old save, makes a new GameState
+            RestartGameButton.Restart(); // wipes the slot's old save, makes a new GameState
+            GameState.Current.RanchName = ranchName;
             GameState.Current.RunNumber = RunHistory.StartNewRun();
             StartPlaying(GameState.Current);
-            Toast.Show("Welcome to your ranch! Buy your first horse ->", Toast.Good);
+            Toast.Show($"Welcome to {ranchName}! Buy your first horse ->", Toast.Good);
             SaveButton.Save(GameState.Current);
         }
 
@@ -230,8 +237,8 @@ namespace HorseClicker
             float by = box.Y + box.Height - 56;
             if (UI.Button(new Rectangle(cx - 230, by, 220, 40), "Play again", true, 20))
             {
-                // Your winning run is already saved in Stats; start a fresh ranch
-                StartNewGame();
+                // Your winning run is already saved in Stats; start a fresh ranch in the same slot, same name
+                StartNewGame(s.RanchName);
                 return;
             }
             if (UI.Button(new Rectangle(cx + 10, by, 220, 40), "Keep playing", true, 20))

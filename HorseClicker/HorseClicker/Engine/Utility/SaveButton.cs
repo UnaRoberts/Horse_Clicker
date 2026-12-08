@@ -7,8 +7,9 @@ namespace HorseClicker;
 /// Writes the game to a text file (same "key: value" style as UNLOCKED.txt).
 /// The game also autosaves every 20 seconds and when you close the window.
 ///
-/// The file lives in your AppData folder:
-///   Windows: C:\Users\YOU\AppData\Roaming\MyMultiplePonies\save.txt
+/// There are 6 save slots (see SaveSlots); this always writes the current one.
+/// The files live in your AppData folder:
+///   Windows: C:\Users\YOU\AppData\Roaming\MyMultiplePonies\saves\slot1.txt ... slot6.txt
 /// </summary>
 public static class SaveButton
 {
@@ -22,7 +23,8 @@ public static class SaveButton
         }
     }
 
-    public static string SavePath => Path.Combine(SaveFolder, "save.txt");
+    /// <summary> The save file of the slot being played right now. </summary>
+    public static string SavePath => SaveSlots.PathFor(SaveSlots.Current);
 
     public static void Save(GameState s, bool announce = false)
     {
@@ -31,6 +33,7 @@ public static class SaveButton
             CultureInfo inv = CultureInfo.InvariantCulture;
             StringBuilder sb = new();
             sb.AppendLine($"playerName: {s.PlayerName}");
+            sb.AppendLine($"ranchName: {s.RanchName}");
             sb.AppendLine($"money: {s.Money}");
             sb.AppendLine($"hayNumOwned: {s.Hay.ToString("0.###", inv)}");
             sb.AppendLine($"penLevel: {s.PenLevel}");
@@ -54,7 +57,7 @@ public static class SaveButton
             foreach (Horse h in s.Horses)
                 sb.AppendLine($"horse: {h.Name.Replace("|", "")}|{h.Type}|{h.Size}|{h.Fitness}");
 
-            Directory.CreateDirectory(SaveFolder);
+            Directory.CreateDirectory(SaveSlots.Folder);
             // Write to a temp file first so a crash mid-save can't wreck the old save
             string temp = SavePath + ".tmp";
             File.WriteAllText(temp, sb.ToString());

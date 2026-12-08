@@ -34,6 +34,7 @@ public static class LoadGameFile
                 switch (key)
                 {
                     case "playerName": s.PlayerName = value; break;
+                    case "ranchName": s.RanchName = value; break;
                     case "money": s.Money = long.Parse(value, inv); break;
                     case "hayNumOwned": s.Hay = double.Parse(value, inv); break;
                     case "penLevel": s.PenLevel = ClampLevel(value, Balance.PenCapacity.Length); break;
@@ -78,6 +79,7 @@ public static class LoadGameFile
                     LastOfflineMessage = $"While you were away, your stablehands gathered {(int)gathered} hay.";
             }
 
+            s.LastSaved = lastSaved;
             return s;
         }
         catch (Exception e)

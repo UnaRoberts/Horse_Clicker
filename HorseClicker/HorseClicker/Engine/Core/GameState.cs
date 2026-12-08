@@ -12,6 +12,8 @@
         public static GameState Current { get; set; } = new();
 
         public string PlayerName = "unknown";
+        public string RanchName = "";   // typed on New Game, shown on the save slots
+        public long LastSaved;          // unix seconds, read from the save (the title screen sorts by it)
         public long Money = Balance.StartingMoney;
         public double Hay = Balance.StartingHay;
 

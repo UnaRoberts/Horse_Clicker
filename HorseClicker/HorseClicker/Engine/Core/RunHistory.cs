@@ -6,11 +6,11 @@ namespace HorseClicker
     public record RunHorse(string Name, HorseType Type, HorseSize Size, bool Survived);
 
     /// <summary> One finished game: which run it was, how long it took (play time) and who won it. </summary>
-    public record Run(DateTime Date, double Seconds, List<RunHorse> Horses, int Number = 0);
+    public record Run(DateTime Date, double Seconds, List<RunHorse> Horses, int Number = 0, string RanchName = "");
 
     /// <summary>
     /// Your finished runs (New Game -> winning the final battle), fastest first.
-    /// Saved in runs.txt next to the save file, so starting a New Game keeps them.
+    /// Saved in runs.txt next to the saves, so it's shared by every save slot and New Game keeps them.
     /// </summary>
     public static class RunHistory
     {
@@ -49,7 +49,7 @@ namespace HorseClicker
 
         public static Run Add(GameState state, IEnumerable<RunHorse> horses)
         {
-            Run run = new(DateTime.Now, state.RunSeconds, horses.ToList(), state.RunNumber);
+            Run run = new(DateTime.Now, state.RunSeconds, horses.ToList(), state.RunNumber, state.RanchName);
             Runs.Add(run);
             Save();
             return run;
@@ -57,7 +57,7 @@ namespace HorseClicker
 
         // File format:
         //   runsStarted: 3
-        //   run: 2026-12-08 15:04|5234.2|2        (date | play-time seconds | run number)
+        //   run: 2026-12-08 15:04|5234.2|2|Sparkle Ranch   (date | play-time seconds | run number | ranch name)
         //   runHorse: Buttercup|Earth|Large|survived
         public static void Load()
         {
@@ -84,7 +84,8 @@ namespace HorseClicker
                         double.TryParse(p[1], NumberStyles.Float, inv, out double seconds))
                     {
                         int number = p.Length >= 3 && int.TryParse(p[2], NumberStyles.Integer, inv, out int n) ? n : 0;
-                        current = new Run(date, seconds, new List<RunHorse>(), number);
+                        string ranch = p.Length >= 4 ? p[3] : "";
+                        current = new Run(date, seconds, new List<RunHorse>(), number, ranch);
                         Runs.Add(current);
                     }
                     else if (key == "runHorse" && current != null && p.Length == 4 &&
@@ -108,7 +109,7 @@ namespace HorseClicker
                 List<string> lines = new() { $"runsStarted: {RunsStarted}" };
                 foreach (Run r in Runs)
                 {
-                    lines.Add($"run: {r.Date.ToString("yyyy-MM-dd HH:mm", inv)}|{r.Seconds.ToString("0.#", inv)}|{r.Number}");
+                    lines.Add($"run: {r.Date.ToString("yyyy-MM-dd HH:mm", inv)}|{r.Seconds.ToString("0.#", inv)}|{r.Number}|{r.RanchName.Replace("|", "")}");
                     foreach (RunHorse h in r.Horses)
                         lines.Add($"runHorse: {h.Name.Replace("|", "")}|{h.Type}|{h.Size}|{(h.Survived ? "survived" : "fell")}");
                 }

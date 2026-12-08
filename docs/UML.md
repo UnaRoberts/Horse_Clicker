@@ -269,6 +269,17 @@ classDiagram
         <<static>>
         +Load(path)$ GameState?
     }
+    class SaveSlots {
+        <<static>>
+        +Count$ : int = 6
+        +Current$ : int
+        +PathFor(slot)$ string
+        +Peek(slot)$ GameState?
+        +Load(slot)$ GameState?
+        +Delete(slot)$
+        +CleanName(name, slot)$ string
+        +MigrateOldSave()$
+    }
     class RestartGameButton {
         <<static>>
         +Restart()$
@@ -331,6 +342,8 @@ classDiagram
 
     Sidebar --> SceneManager : ChangeScene()
     SaveButton ..> GameState
+    SaveButton ..> SaveSlots : current slot's path
+    TitleScreen ..> SaveSlots : peek / delete
     LoadGameFile ..> GameState : builds
     RestartGameButton ..> GameState : replaces Current
     Game *-- TitleScreen
@@ -353,11 +366,18 @@ stateDiagram-v2
         SettingsPanel --> MainMenu : Back
         MainMenu --> CreditsPanel : Credits
         CreditsPanel --> MainMenu : Back
-        MainMenu --> ConfirmNew : New Game (save exists)
-        ConfirmNew --> MainMenu : Cancel
+        MainMenu --> LoadSlots : Load Game
+        MainMenu --> NewSlots : New Game
+        LoadSlots --> ConfirmDelete : Delete
+        NewSlots --> ConfirmDelete : Delete
+        ConfirmDelete --> LoadSlots : Yes / Cancel
+        NewSlots --> ConfirmOverwrite : full slot
+        ConfirmOverwrite --> NameRanch : Yes, start over
+        NewSlots --> NameRanch : empty slot
+        NameRanch --> NewSlots : Back
     }
-    Title --> Playing : Load Game
-    Title --> Playing : New Game (wipes old save)
+    Title --> Playing : Load Game (pick a slot)
+    Title --> Playing : New Game (Start! in NameRanch, wipes that slot)
     Playing --> Title : Menu button (saves first)
     Title --> [*] : Quit / close window (no save)
     Playing --> [*] : close window (saves)

@@ -5,7 +5,8 @@ namespace HorseClicker
 {
     /// <summary>
     /// The first thing you see: one of your horses (big), the title, and
-    /// Load Game / New Game / Settings / Credits / Quit.
+    /// Load Game / New Game / Stats / Settings / Credits / Quit.
+    /// Load and New both open the 6 save slots (see SaveSlots). New Game asks for a ranch name.
     /// The Game class shows this instead of the scenes until you pick Load or New.
     /// </summary>
     internal class TitleScreen
@@ -18,26 +19,43 @@ namespace HorseClicker
 
         public enum Choice { None, LoadGame, NewGame, Quit }
 
-        private enum Panel { Main, Stats, Settings, Credits, ConfirmNew }
+        private enum Panel { Main, Stats, Settings, Credits, LoadSlots, NewSlots, ConfirmOverwrite, ConfirmDelete, NameRanch }
         private Panel panel = Panel.Main;
+        private Panel deleteReturnsTo = Panel.LoadSlots; // the slot list the "Delete?" panel goes back to
 
-        private GameState? savePreview; // what's in the save file (to show on the Load button)
+        private readonly GameState?[] slots = new GameState?[SaveSlots.Count]; // what's in each slot (index 0 = slot 1)
+        private GameState? mostRecent;  // the ranch you played last (Load button + Stats)
+        private int pendingSlot = 1;    // slot picked for a new game or for deleting
+        private string nameInput = "";  // the ranch name being typed
         private Horse? featured;        // the big horse on the right (null = default horse, no name)
         private float time;
 
-        /// <summary> Call whenever the title screen is shown, so the Load button is up to date. </summary>
+        /// <summary> After Choice.LoadGame or Choice.NewGame: which save slot (1-6). </summary>
+        public int ChosenSlot { get; private set; } = 1;
+
+        /// <summary> After Choice.NewGame: the name the player gave their new ranch. </summary>
+        public string NewRanchName { get; private set; } = "";
+
+        /// <summary> Call whenever the title screen is shown, so the save slots are up to date. </summary>
         public void Refresh()
         {
             panel = Panel.Main;
-            savePreview = LoadGameFile.Load(SaveButton.SavePath, applyOfflineProgress: false);
+            ReadSlots();
+        }
 
-            // Show off a random horse from your pen. No save (or no horses) = default Earth horse.
-            featured = savePreview != null && savePreview.Horses.Count > 0
-                ? savePreview.Horses[Random.Shared.Next(savePreview.Horses.Count)]
+        private void ReadSlots()
+        {
+            for (int i = 0; i < SaveSlots.Count; i++)
+                slots[i] = SaveSlots.Peek(i + 1);
+            mostRecent = slots.Where(s => s != null).OrderByDescending(s => s!.LastSaved).FirstOrDefault();
+
+            // Show off a random horse from the ranch you played last. No saves (or no horses) = default Earth horse.
+            featured = mostRecent != null && mostRecent.Horses.Count > 0
+                ? mostRecent.Horses[Random.Shared.Next(mostRecent.Horses.Count)]
                 : null;
         }
 
-        public bool HasSave => savePreview != null;
+        public bool HasSave => slots.Any(s => s != null);
 
         public void Update(float deltaTime)
         {
@@ -62,7 +80,11 @@ namespace HorseClicker
                 Panel.Stats => DrawStats(left),
                 Panel.Settings => DrawSettings(left),
                 Panel.Credits => DrawCredits(left),
-                Panel.ConfirmNew => DrawConfirmNew(left),
+                Panel.LoadSlots => DrawSlotList(left, forNew: false),
+                Panel.NewSlots => DrawSlotList(left, forNew: true),
+                Panel.ConfirmOverwrite => DrawConfirmOverwrite(left),
+                Panel.ConfirmDelete => DrawConfirmDelete(left),
+                Panel.NameRanch => DrawNameRanch(left),
                 _ => DrawMainMenu(left),
             };
         }
@@ -73,18 +95,15 @@ namespace HorseClicker
             int w = 320, h = 50, gap = 10;
             int y = 210;
 
-            string loadInfo = savePreview == null
-                ? "no saved ranch yet"
-                : $"${savePreview.Money}  -  {savePreview.Horses.Count} horses  -  land {savePreview.TerritoriesConquered}/{Balance.Territories.Length}  -  {UI.Time(savePreview.RunSeconds)}";
+            string loadInfo = mostRecent == null
+                ? "no saved ranches yet"
+                : $"{slots.Count(s => s != null)}/{SaveSlots.Count} slots  -  last played: {mostRecent.RanchName}";
             if (UI.Button(new Rectangle(left, y, w, h), "Load Game", HasSave, 30, loadInfo))
-                return Choice.LoadGame;
+                panel = Panel.LoadSlots;
             y += h + gap;
 
             if (UI.Button(new Rectangle(left, y, w, h), "New Game", true, 30))
-            {
-                if (HasSave) panel = Panel.ConfirmNew; // don't wipe a save by accident
-                else return Choice.NewGame;
-            }
+                panel = Panel.NewSlots;
             y += h + gap;
 
             if (UI.Button(new Rectangle(left, y, w, h), "Stats", true, 30))
@@ -113,11 +132,11 @@ namespace HorseClicker
             Raylib.DrawText("Your Stats", left, y, 30, Color.Black);
             y += 42;
 
-            if (savePreview != null)
+            if (mostRecent != null)
             {
-                GameState s = savePreview;
+                GameState s = mostRecent;
                 int number = s.RunNumber > 0 ? s.RunNumber : Math.Max(1, RunHistory.RunsStarted);
-                Raylib.DrawText(RunHistory.Label(number), left, y, 20, UI.Muted); y += 24;
+                Raylib.DrawText($"Last played: {s.RanchName}  ({RunHistory.Label(number)})", left, y, 20, UI.Muted); y += 24;
                 Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}  -  Land {s.TerritoriesConquered}/{Balance.Territories.Length}", left + 16, y, 20, Color.Black); y += 24;
                 Raylib.DrawText($"Earned ${s.TotalEarned}  -  Horses lost {s.HorsesLost}", left + 16, y, 20, Color.Black); y += 24;
                 Raylib.DrawText($"Races won {s.RacesWon}/{s.RacesRun}  -  Battles won {s.BattlesWon}", left + 16, y, 20, Color.Black); y += 32;
@@ -143,7 +162,7 @@ namespace HorseClicker
                 Raylib.DrawText($"#{i + 1}", left + 6, y, 20, Color.Black);
                 Raylib.DrawText(UI.Time(run.Seconds), left + 50, y, 20, i == 0 ? UI.MoneyGreen : Color.Black);
                 int survivors = run.Horses.Count(h => h.Survived);
-                string runName = run.Number > 0 ? RunHistory.Label(run.Number) + "   " : "";
+                string runName = run.RanchName.Length > 0 ? run.RanchName + "   " : run.Number > 0 ? RunHistory.Label(run.Number) + "   " : "";
                 string info = $"{runName}{run.Date:MMM d, yyyy}   {run.Horses.Count} horses, {survivors} came home";
                 Raylib.DrawText(info, left + 150, y + 4, UI.SmallText, UI.Muted);
 
@@ -158,7 +177,7 @@ namespace HorseClicker
 
                 if (hover)
                     tooltip = run.Horses.Select(h => $"{h.Name} - {h.Size} {h.Type}{(h.Survived ? "" : " (fell)")}")
-                                        .Prepend($"{(run.Number > 0 ? RunHistory.Label(run.Number) : $"#{i + 1}")}: {UI.Time(run.Seconds)}").ToArray();
+                                        .Prepend($"{(run.Number > 0 ? RunHistory.Label(run.Number) : $"#{i + 1}")}{(run.RanchName.Length > 0 ? $" - {run.RanchName}" : "")}: {UI.Time(run.Seconds)}").ToArray();
                 y += 48;
             }
 
@@ -247,23 +266,169 @@ namespace HorseClicker
             return Choice.None;
         }
 
-        private Choice DrawConfirmNew(int left)
+        // ------------------------------------------------------------------ save slots
+        private static string SlotSummary(GameState s) =>
+            $"${s.Money}  -  {s.Horses.Count} horses  -  land {s.TerritoriesConquered}/{Balance.Territories.Length}  -  {UI.Time(s.RunSeconds)}{(s.HasWon ? "  -  WON!" : "")}";
+
+        /// <summary>
+        /// The 6 save slots. Load: click a saved ranch to play it.
+        /// New: click an empty slot (or a full one to start over there). Every saved ranch has a Delete button.
+        /// </summary>
+        private Choice DrawSlotList(int left, bool forNew)
         {
-            int y = 214;
-            Raylib.DrawText("Start a new ranch?", left, y, 30, Color.Black);
-            y += 44;
-            Raylib.DrawText("Your saved ranch will be erased:", left, y, 20, Toast.Bad);
-            y += 28;
-            if (savePreview != null)
+            int y = 198;
+            Raylib.DrawText(forNew ? "New Game: pick a slot" : "Load Game", left, y, 30, Color.Black);
+            y += 40;
+
+            int w = 470, h = 52, gap = 6;
+            for (int i = 0; i < SaveSlots.Count; i++)
             {
-                Raylib.DrawText($"${savePreview.Money}, {savePreview.Horses.Count} horses, land {savePreview.TerritoriesConquered}/{Balance.Territories.Length}", left, y, 20, Color.Black);
-                y += 40;
+                int slot = i + 1;
+                GameState? s = slots[i];
+                bool clicked = UI.Button(new Rectangle(left, y, w, h), "", forNew || s != null);
+
+                if (s != null)
+                {
+                    Raylib.DrawText($"{slot}. {s.RanchName}", left + 12, y + 7, 20, Color.Black);
+                    Raylib.DrawText(SlotSummary(s), left + 12, y + 32, UI.SmallText, s.HasWon ? UI.MoneyGreen : UI.Muted);
+
+                    // Checked after the slot itself, so clicking Delete doesn't also load the ranch
+                    if (UI.Button(new Rectangle(left + w - 82, y + 11, 72, 30), "Delete", true, UI.SmallText))
+                    {
+                        pendingSlot = slot;
+                        deleteReturnsTo = panel;
+                        panel = Panel.ConfirmDelete;
+                        clicked = false;
+                    }
+                }
+                else
+                {
+                    Raylib.DrawText($"{slot}. Empty slot", left + 12, y + 7, 20, UI.Muted);
+                    if (forNew) Raylib.DrawText("start a new ranch here", left + 12, y + 32, UI.SmallText, UI.MoneyGreen);
+                }
+
+                if (clicked)
+                {
+                    pendingSlot = slot;
+                    if (!forNew)
+                    {
+                        ChosenSlot = slot;
+                        return Choice.LoadGame;
+                    }
+                    if (s != null) panel = Panel.ConfirmOverwrite; // don't wipe a ranch by accident
+                    else StartNaming();
+                }
+                y += h + gap;
+            }
+
+            y += 4;
+            if (UI.Button(new Rectangle(left, y, 160, 40), "Back", true, 20))
+                panel = Panel.Main;
+            return Choice.None;
+        }
+
+        private Choice DrawConfirmOverwrite(int left)
+        {
+            GameState? s = slots[pendingSlot - 1];
+            int y = 214;
+            Raylib.DrawText($"Start over in slot {pendingSlot}?", left, y, 30, Color.Black);
+            y += 44;
+            Raylib.DrawText("This ranch will be erased:", left, y, 20, Toast.Bad);
+            y += 28;
+            if (s != null)
+            {
+                Raylib.DrawText(s.RanchName, left, y, 20, Color.Black);
+                y += 24;
+                Raylib.DrawText(SlotSummary(s), left, y, UI.SmallText, UI.Muted);
+                y += 34;
             }
 
             if (UI.Button(new Rectangle(left, y, 220, 50), "Yes, start over", true, 20))
-                return Choice.NewGame;
+                StartNaming();
             if (UI.Button(new Rectangle(left + 236, y, 160, 50), "Cancel", true, 20))
-                panel = Panel.Main;
+                panel = Panel.NewSlots;
+            return Choice.None;
+        }
+
+        private Choice DrawConfirmDelete(int left)
+        {
+            GameState? s = slots[pendingSlot - 1];
+            int y = 214;
+            Raylib.DrawText("Delete this ranch?", left, y, 30, Color.Black);
+            y += 44;
+            if (s != null)
+            {
+                Raylib.DrawText($"{pendingSlot}. {s.RanchName}", left, y, 20, Color.Black);
+                y += 24;
+                Raylib.DrawText(SlotSummary(s), left, y, UI.SmallText, UI.Muted);
+                y += 24;
+            }
+            Raylib.DrawText("It will be gone forever!", left, y, 20, Toast.Bad);
+            y += 24;
+            Raylib.DrawText("(Your best times in Stats stay.)", left, y, UI.SmallText, UI.Muted);
+            y += 30;
+
+            if (UI.Button(new Rectangle(left, y, 220, 50), "Yes, delete it", true, 20))
+            {
+                string name = s?.RanchName ?? $"Slot {pendingSlot}";
+                SaveSlots.Delete(pendingSlot);
+                ReadSlots();
+                Toast.Show($"Deleted {name}.", Toast.Info);
+                panel = deleteReturnsTo == Panel.LoadSlots && !HasSave ? Panel.Main : deleteReturnsTo;
+            }
+            if (UI.Button(new Rectangle(left + 236, y, 160, 50), "Cancel", true, 20))
+                panel = deleteReturnsTo;
+            return Choice.None;
+        }
+
+        private void StartNaming()
+        {
+            nameInput = "";
+            while (Raylib.GetCharPressed() > 0) { } // forget anything typed before this screen
+            panel = Panel.NameRanch;
+        }
+
+        /// <summary> Type a name for the new ranch, then Start! (Enter works too). </summary>
+        private Choice DrawNameRanch(int left)
+        {
+            int y = 206;
+            Raylib.DrawText("Name your ranch", left, y, 30, Color.Black);
+            y += 40;
+            Raylib.DrawText($"Save slot {pendingSlot}", left, y, 20, UI.Muted);
+            y += 32;
+
+            // Typing (letters, numbers, spaces and punctuation the font can draw)
+            for (int c = Raylib.GetCharPressed(); c > 0; c = Raylib.GetCharPressed())
+                if (c >= ' ' && c < 127 && c != '|' && nameInput.Length < SaveSlots.MaxNameLength)
+                    nameInput += (char)c;
+            if (nameInput.Length > 0 &&
+                (Raylib.IsKeyPressed(KeyboardKey.Backspace) || Raylib.IsKeyPressedRepeat(KeyboardKey.Backspace)))
+                nameInput = nameInput[..^1];
+
+            Rectangle box = new(left, y, 470, 54);
+            Raylib.DrawRectangleRec(box, Color.White);
+            Raylib.DrawRectangleLinesEx(box, 2, Color.Black);
+            string shown = nameInput.Length > 0 ? nameInput : SaveSlots.DefaultName(pendingSlot);
+            int size = Raylib.MeasureText(shown, 30) > box.Width - 34 ? 20 : 30; // long names shrink to fit
+            Raylib.DrawText(shown, left + 14, y + (54 - size) / 2, size, nameInput.Length > 0 ? Color.Black : new Color(190, 190, 190, 255));
+            if (time % 1f < 0.5f) // blinking cursor
+            {
+                int cursorX = left + 14 + (nameInput.Length > 0 ? Raylib.MeasureText(nameInput, size) + 3 : 0);
+                Raylib.DrawRectangle(cursorX, y + (54 - size) / 2 - 2, 2, size + 4, Color.Black);
+            }
+            y += 62;
+            Raylib.DrawText($"Up to {SaveSlots.MaxNameLength} letters. Leave it blank for \"{SaveSlots.DefaultName(pendingSlot)}\".", left, y, UI.SmallText, UI.Muted);
+            y += 30;
+
+            if (UI.Button(new Rectangle(left, y, 220, 50), "Start!", true, 30) ||
+                Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.KpEnter))
+            {
+                ChosenSlot = pendingSlot;
+                NewRanchName = SaveSlots.CleanName(nameInput, pendingSlot);
+                return Choice.NewGame;
+            }
+            if (UI.Button(new Rectangle(left + 236, y, 160, 50), "Back", true, 20) || Raylib.IsKeyPressed(KeyboardKey.Escape))
+                panel = Panel.NewSlots;
             return Choice.None;
         }
 
