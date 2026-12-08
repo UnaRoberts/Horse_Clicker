@@ -62,7 +62,7 @@ namespace HorseClicker
 
             base.Update(deltaTime); // the store
 
-            foreach (Horse h in s.Horses)
+            foreach (Horse h in s.HorsesHome) // the auto-racer is away at the track
                 h.Update(deltaTime);
 
             foreach (Hay hay in flyingHay.ToList())
@@ -144,7 +144,7 @@ namespace HorseClicker
         private static Horse? HorseUnderMouse(GameState s, float slack = 0)
         {
             // The horse drawn on top is the one with the biggest Y, so check those first
-            foreach (Horse h in s.Horses.OrderByDescending(h => h.Position.Y))
+            foreach (Horse h in s.HorsesHome.OrderByDescending(h => h.Position.Y))
             {
                 Rectangle b = h.Bounds;
                 b = new Rectangle(b.X - slack, b.Y - slack, b.Width + slack * 2, b.Height + slack * 2);
@@ -205,7 +205,7 @@ namespace HorseClicker
             UI.Picture(Art.Pen, f, Art.FenceInk);
 
             // Horses further down the screen are drawn last so they appear in front
-            List<Horse> ordered = s.Horses.OrderBy(h => h.Position.Y).ToList();
+            List<Horse> ordered = s.HorsesHome.OrderBy(h => h.Position.Y).ToList();
             Horse? hovered = dragging || pressedOnBale ? null : HorseUnderMouse(s);
             Horse? dropTarget = dragging ? HorseUnderMouse(s, slack: 15) : null;
 
@@ -241,7 +241,7 @@ namespace HorseClicker
             if (s.NeedsRescue) return null; // the rescue button is showing instead
             if (s.Horses.Count == 0) return "Your pen is empty! Buy your first horse in the shop ->";
             if (s.Hay < 1) return "Click the hay bale (top right) to gather hay";
-            if (s.Stablehands.Count == 0 && s.Horses.Any(h => h.IsHungry)) return "Drag hay from the bale onto a hungry horse to feed it";
+            if (s.Stablehands.Count == 0 && s.HorsesHome.Any(h => h.IsHungry)) return "Drag hay from the bale onto a hungry horse to feed it";
             return null;
         }
 
@@ -284,8 +284,14 @@ namespace HorseClicker
             UI.PictureFit(Art.Hay, pic, Art.HayInk);
             UI.TextCentered($"+{s.HayPerClick}", (int)(bale.X + bale.Width / 2), (int)(bale.Y + bale.Height - 12), UI.SmallText, UI.Muted);
 
-            // Stablehands (stick figures like the mockup)
+            // Hay you have, right under the bale
             int mid = x + StripWidth / 2;
+            string hay = ((int)s.Hay).ToString();
+            int haySize = Raylib.MeasureText(hay, 20) > StripWidth - 8 ? UI.SmallText : 20;
+            UI.TextCentered(hay, mid, 90, haySize, Color.Black);
+            UI.TextCentered(s.HayPerSecond > 0 ? $"hay  +{s.HayPerSecond:0.##}/s" : "hay", mid, 112, UI.SmallText, UI.Muted);
+
+            // Stablehands (stick figures like the mockup)
             for (int i = 0; i < s.Stablehands.Count; i++)
             {
                 Vector2 p = StablehandPosition(i);
@@ -298,60 +304,21 @@ namespace HorseClicker
                 UI.TextCentered("hire in", mid, 213, UI.SmallText, UI.Muted);
                 UI.TextCentered("Hands tab", mid, 227, UI.SmallText, UI.Muted);
             }
+
+            // Horses, then money, at the bottom of the column
+            UI.TextCentered("horses", mid, h - 76, UI.SmallText, UI.Muted);
+            UI.TextCentered($"{s.Horses.Count}/{s.PenCapacity}", mid, h - 62, 20, Color.Black);
+            string money = UI.Money(s.Money);
+            int moneySize = Raylib.MeasureText(money, 20) > StripWidth - 8 ? UI.SmallText : 20;
+            UI.TextCentered(money, mid, h - 32, moneySize, UI.MoneyGreen);
         }
 
-        private void DrawBottomBar(GameState s)
+        /// <summary> The bottom bar is the little auto-race track now (horses, hay and money moved to the right-hand column). </summary>
+        private static void DrawBottomBar(GameState s)
         {
-            int y = Game.ScreenHeight - BottomBarHeight + 8;
-            int x = Sidebar.Width + 20;
-
-            // Horses: 3/5 ^
-            string horses = $"Horses: {s.Horses.Count}/{s.PenCapacity}";
-            Raylib.DrawText(horses, x, y + 12, 20, Color.Black);
-            x += Raylib.MeasureText(horses, 20) + 8;
-            if (UpgradeArrow(new Rectangle(x, y + 4, 34, 36), s.NextPenCost, $"Bigger pen: fits {NextOrMax(Balance.PenCapacity, s.PenLevel)} horses"))
-                s.UpgradePen();
-            x += 60;
-
-            // Hay: 20 (no limit)
-            string hay = $"Hay: {(int)s.Hay}";
-            Raylib.DrawText(hay, x, y + 12, 20, Color.Black);
-            x += Raylib.MeasureText(hay, 20) + 12;
-
-            if (s.HayPerSecond > 0)
-                Raylib.DrawText($"(+{s.HayPerSecond:0.##}/s)", x, y + 17, UI.SmallText, UI.Muted);
-
-            // $$$
-            string money = $"$$$: {s.Money}";
-            int mw = Raylib.MeasureText(money, 20);
-            Raylib.DrawText(money, StripX - mw - 16, y + 12, 20, UI.MoneyGreen);
+            Rectangle bar = new(Sidebar.Width + 10, Game.ScreenHeight - BottomBarHeight + 4, StripX - Sidebar.Width - 20, BottomBarHeight - 8);
+            AutoRaceTrack.Draw(s, bar);
         }
 
-        private static string NextOrMax(int[] values, int level) =>
-            level + 1 < values.Length ? values[level + 1].ToString() : "max";
-
-        /// <summary> The little "^" upgrade buttons from the mockup. Hover shows the price. </summary>
-        private static bool UpgradeArrow(Rectangle r, long cost, string description)
-        {
-            bool maxed = cost < 0;
-            bool affordable = !maxed && GameState.Current.Money >= cost;
-            bool hover = Input.IsOver(r);
-
-            Color c = maxed ? new Color(200, 200, 200, 255) : affordable ? UI.MoneyGreen : UI.Muted;
-            if (hover && !maxed)
-            {
-                Raylib.DrawRectangleRec(r, UI.Hover);
-                UI.ShowHandCursor();
-            }
-
-            float cx = r.X + r.Width / 2;
-            Raylib.DrawTriangle(new Vector2(cx, r.Y + 4), new Vector2(cx - 11, r.Y + 17), new Vector2(cx + 11, r.Y + 17), c);
-            Raylib.DrawRectangle((int)cx - 3, (int)r.Y + 16, 6, (int)r.Height - 20, c);
-
-            if (hover)
-                UI.Tooltip(maxed ? new[] { "Fully upgraded!" } : new[] { description, $"Cost: ${cost}" }, Input.MousePosition);
-
-            return hover && !maxed && Input.Clicked;
-        }
     }
 }

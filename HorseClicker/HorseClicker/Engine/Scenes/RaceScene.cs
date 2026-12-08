@@ -23,6 +23,7 @@ namespace HorseClicker
         private float raceTime;     // seconds since GO!
         private float afterFinishTimer;
         private float pickScroll;
+        private bool confirmEnroll;    // the "Enroll in auto-race?" pop-up is showing
 
         private readonly List<RaceHorse> racers = new();
         private readonly List<RaceHorse> finishOrder = new();
@@ -33,11 +34,14 @@ namespace HorseClicker
         private static float LaneHeight => (Game.ScreenHeight - LaneTop) / LaneCount;
         private static float FinishX => Game.ScreenWidth - 50;
 
+        /// <summary> How far a race is (pixels from the start line to the finish). Auto-race runs the same distance. </summary>
+        public static float TrackLength => FinishX - StartX;
+
         public override void OnEnter()
         {
             // If you leave mid-race the race is lost; come back to the picker
             if (phase != Phase.Results) phase = Phase.Choosing;
-            if (chosenHorse != null && !GameState.Current.Horses.Contains(chosenHorse)) chosenHorse = null;
+            if (chosenHorse != null && (!GameState.Current.Horses.Contains(chosenHorse) || GameState.Current.IsAway(chosenHorse))) chosenHorse = null;
         }
 
         public override void OnExit()
@@ -45,6 +49,7 @@ namespace HorseClicker
             if (phase == Phase.Countdown || phase == Phase.Running)
                 Toast.Show("You left the race... your horse wandered home.", Toast.Info);
             if (phase != Phase.Results) phase = Phase.Choosing;
+            confirmEnroll = false;
         }
 
         // ------------------------------------------------------------------ start / finish
@@ -52,7 +57,7 @@ namespace HorseClicker
         {
             GameState s = GameState.Current;
             League league = Balance.Leagues[chosenLeague];
-            if (chosenHorse == null) return;
+            if (chosenHorse == null || s.IsAway(chosenHorse)) return;
             if (!chosenHorse.IsRested)
             {
                 Toast.Show($"{chosenHorse.Name} is still resting!", Toast.Bad);
@@ -107,6 +112,16 @@ namespace HorseClicker
             if (payout > 0) s.Earn(payout);
             if (place == 1) s.RacesWon++;
             if (mine.Owner != null) mine.Owner.RestCooldown = restGiven;
+
+            // Winning every league once unlocks auto-race
+            if (place == 1 && !s.LeaguesWon[chosenLeague])
+            {
+                s.LeaguesWon[chosenLeague] = true;
+                if (s.AutoRaceUnlocked)
+                    Toast.Show("AUTO-RACE UNLOCKED! Enroll a horse below the START RACE button.", Toast.Good);
+                else
+                    Toast.Show($"First {league.Name} win! ({s.LeaguesWonCount}/{Balance.Leagues.Length} leagues won for auto-race)", Toast.Good);
+            }
 
             phase = Phase.Results;
         }
@@ -280,6 +295,7 @@ namespace HorseClicker
         private void DrawChooser()
         {
             GameState s = GameState.Current;
+            UI.Blocked = UI.Blocked || confirmEnroll; // the pop-up blocks everything underneath
             int left = Sidebar.Width + 20;
             int screenW = Game.ScreenWidth;
             int screenH = Game.ScreenHeight;
@@ -310,17 +326,18 @@ namespace HorseClicker
                 Rectangle r = new(x, y, cardW, cardH);
 
                 bool picked = chosenHorse == h;
-                if (UI.Button(r, "", true, selected: picked) && Input.IsOver(listArea))
+                bool away = s.IsAway(h); // auto-racing: can't be picked here
+                if (UI.Button(r, "", !away, selected: picked) && Input.IsOver(listArea))
                     chosenHorse = h;
 
-                UI.PictureFit(h.Texture, new Rectangle(x + 6, y + 6, 70, cardH - 12), h.Tint);
-                Raylib.DrawText(h.Name, x + 84, y + 8, 20, Color.Black);
+                UI.PictureFit(h.Texture, new Rectangle(x + 6, y + 6, 70, cardH - 12), away ? UI.Muted : h.Tint);
+                Raylib.DrawText(h.Name, x + 84, y + 8, 20, away ? UI.Muted : Color.Black);
                 Raylib.DrawText($"{h.Description} - {h.SpeedMph:0.0} mph", x + 84, y + 30, UI.SmallText, UI.Muted);
-                string status = h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
-                Raylib.DrawText(status, x + 84, y + 45, UI.SmallText, h.IsRested ? UI.MoneyGreen : Toast.Bad);
+                string status = away ? "Auto-racing" : h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
+                Raylib.DrawText(status, x + 84, y + 45, UI.SmallText, away ? Art.UnicornInk : h.IsRested ? UI.MoneyGreen : Toast.Bad);
 
                 // Hay snack: spend hay to cut the rest short
-                if (!h.IsRested)
+                if (!h.IsRested && !away)
                 {
                     int cost = Balance.RestSnackCost(h.Type, h.RestCooldown);
                     if (UI.Button(new Rectangle(x + cardW - 106, y + 42, 98, 18), $"-{Balance.RestSnackSeconds:0}s: {cost} hay", s.Hay >= cost, UI.SmallText)
@@ -365,7 +382,71 @@ namespace HorseClicker
             if (UI.Button(new Rectangle(rx, ly + 24, rw, 70), "START RACE!", ready, 30, sub))
                 StartRace();
 
-            DrawRules(rx, ly + 110, rw);
+            DrawAutoRaceButton(s, rx, ly + 102, rw);
+            DrawRules(rx, ly + 156, rw);
+
+            if (confirmEnroll) DrawEnrollPopup(s);
+        }
+
+        // ------------------------------------------------------------------ auto-race
+        /// <summary> Under START RACE: locked (shows progress), Enroll, or Pull out. </summary>
+        private void DrawAutoRaceButton(GameState s, int x, int y, int w)
+        {
+            Rectangle r = new(x, y, w, 44);
+            AutoRace auto = s.AutoRace;
+            if (!s.AutoRaceUnlocked)
+            {
+                UI.Button(r, "Auto-race (locked)", false, 20, $"win every league once to unlock ({s.LeaguesWonCount}/{Balance.Leagues.Length} won)");
+            }
+            else if (auto.Horse != null)
+            {
+                if (UI.Button(r, $"Pull {auto.Horse.Name} out", true, 20, $"auto-racing the {Balance.Leagues[auto.League].Name}"))
+                    auto.PullOut();
+            }
+            else
+            {
+                bool canEnroll = chosenHorse != null && s.Stablehands.Count > 0;
+                string sub = chosenHorse == null ? "pick a horse to race on its own"
+                           : s.Stablehands.Count == 0 ? "hire a stablehand first (they bring its snacks)"
+                           : $"{chosenHorse.Name} races the {Balance.Leagues[chosenLeague].Name} on a loop";
+                if (UI.Button(r, "Enroll in auto-race", canEnroll, 20, sub))
+                    confirmEnroll = true;
+            }
+        }
+
+        private void DrawEnrollPopup(GameState s)
+        {
+            UI.Blocked = false; // this pop-up's own buttons must work
+            if (chosenHorse == null) { confirmEnroll = false; return; }
+            Horse h = chosenHorse;
+            League l = Balance.Leagues[chosenLeague];
+
+            Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, new Color(0, 0, 0, 140));
+            int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
+            Rectangle box = new(cx - 330, 120, 660, 360);
+            Raylib.DrawRectangleRec(box, UI.Paper);
+            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+
+            int y = (int)box.Y + 20;
+            UI.TextCentered($"Enroll {h.Name} in auto-race?", cx, y, 30, Color.Black); y += 46;
+            UI.TextCentered($"{h.Name} will race the {l.Name} over and over,", cx, y, 20, Color.Black); y += 24;
+            UI.TextCentered("even while you're at Home or in battle.", cx, y, 20, Color.Black); y += 32;
+            UI.TextCentered($"Every race: ${l.EntryFee} entry fee, then a stablehand brings a {Balance.AutoRaceSnackCost(h.Type)}-hay snack.", cx, y, UI.SmallText, UI.Muted); y += 18;
+            UI.TextCentered("Watch it on the little track at the bottom of the pen.", cx, y, UI.SmallText, UI.Muted); y += 30;
+            UI.TextCentered("No stablehand or not enough hay = EXHAUSTED.", cx, y, 20, Toast.Bad); y += 24;
+            UI.TextCentered($"Exhausted horses that keep racing have a {Balance.AutoRaceDeathChance:0%} chance to DIE each race.", cx, y, UI.SmallText, Toast.Bad); y += 18;
+            UI.TextCentered("(You'll be asked to pull it out first.)", cx, y, UI.SmallText, UI.Muted);
+
+            float by = box.Y + box.Height - 66;
+            if (UI.Button(new Rectangle(cx - 210, by, 200, 48), "Enroll!", true, 20))
+            {
+                s.AutoRace.Enroll(s, h, chosenLeague);
+                Toast.Show($"{h.Name} is off to the {l.Name}! Watch it at the bottom of the pen.", Toast.Good);
+                chosenHorse = null;
+                confirmEnroll = false;
+            }
+            if (UI.Button(new Rectangle(cx + 10, by, 200, 48), "Cancel", true, 20))
+                confirmEnroll = false;
         }
 
         private static void DrawRules(int x, int y, int w)
@@ -376,6 +457,7 @@ namespace HorseClicker
                 "Bigger horses + Pegasus wings = more mph.",
                 "After racing, horses rest 10-30s.",
                 $"Hay snack: {Balance.RestSnackSeconds:0}s less rest ({Balance.RestSnackCost(HorseType.Earth, 99)}/{Balance.RestSnackCost(HorseType.Unicorn, 99)}/{Balance.RestSnackCost(HorseType.Pegasus, 99)} hay).",
+                "Win every league once to unlock auto-race.",
             };
             foreach (string l in lines) { Raylib.DrawText(l, x, y, UI.SmallText, UI.Muted); y += 16; }
         }

@@ -46,6 +46,8 @@ erDiagram
         int battlesLost
         int horsesLost
         int horsesBought
+        string leaguesWon "1,0,1"
+        string autoRace "horse|league|races|net|exhausted"
         long totalEarned
         long lastSaved "unix seconds"
     }
@@ -168,6 +170,8 @@ horse: Comet|Pegasus|Medium|7
 | `battlesLost` | int | ≥ 0 | 0 | Stat |
 | `horsesLost` | int | ≥ 0 | 0 | Stat (horses that died in battle) |
 | `horsesBought` | int | ≥ 0 | 0 | Stat (horses bought in the shop this run; strays don't count) |
+| `leaguesWon` | list | e.g. `1,0,1` | `0,0,0` | Which leagues you've won at least once (Paddock, County, Grand). All 1 = auto-race unlocked |
+| `autoRace` | record | only while auto-racing | – | `horseIndex\|league\|races\|net$\|exhausted`. `horseIndex` = position among the `horse:` lines. Missing = no auto-racer |
 | `totalEarned` | long | ≥ 0 | 0 | Stat (all money ever earned) |
 | `runSeconds` | double | ≥ 0 | 0 | Play time since New Game (the speedrun clock; stops when you win) |
 | `runNumber` | int | ≥ 1 | next number | Which New Game this is (shown as "Run #003"). Old saves without it become the latest number. |
@@ -228,7 +232,7 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 | Horses | `HorsePrice()`, `Health()`, `Power()`, `FeedCooldown()`, `HayPerFeed()`, `BaseSpeedMph()`, `TypeSpeedBonusMph()`, `MphPerFitness`, `FitnessForMedium`, `FitnessForLarge`, `MaxFitness`, `SpriteWidth()`, `SellBackFraction`, `FitnessBonusHp()` |
 | Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
-| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `RestSnackSeconds`, `RestSnackCost()`, `Leagues[]` (`League` records) |
+| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `RestSnackSeconds`, `RestSnackCost()`, `AutoRaceBreakSeconds`, `AutoRaceDeathChance`, `AutoRaceSnackCost()`, `Leagues[]` (`League` records) |
 | Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
 
 ---

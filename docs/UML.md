@@ -77,6 +77,9 @@ classDiagram
         +AddHay(amount) double
         +TryFeed(horse) bool
         +TrySnack(horse) bool
+        +LeaguesWon : bool[]
+        +AutoRace : AutoRace
+        +IsAway(horse) bool
         +TryBuyHorse(type) bool
         +SellHorse(horse)
         +AdoptStray()
@@ -265,6 +268,16 @@ classDiagram
     class LoadGameFile {
         <<static>>
         +Load(path)$ GameState?
+    }
+    class AutoRace {
+        +Horse : Horse?
+        +League : int
+        +State : Phase
+        +Exhausted : bool
+        +Enroll(state, horse, league)
+        +PullOut()
+        +KeepRacing()
+        +Update(state, dt)
     }
     class SaveSlots {
         <<static>>

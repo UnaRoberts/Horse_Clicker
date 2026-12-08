@@ -51,6 +51,12 @@ public static class SaveButton
             sb.AppendLine($"totalEarned: {s.TotalEarned}");
             sb.AppendLine($"runSeconds: {s.RunSeconds.ToString("0.#", inv)}");
             sb.AppendLine($"runNumber: {s.RunNumber}");
+            sb.AppendLine($"leaguesWon: {string.Join(",", s.LeaguesWon.Select(w => w ? 1 : 0))}");
+            if (s.AutoRace.Horse != null)
+            {
+                // which horse (its line number among the horse: lines below), league, and its auto-race totals
+                sb.AppendLine($"autoRace: {s.Horses.IndexOf(s.AutoRace.Horse)}|{s.AutoRace.League}|{s.AutoRace.Races}|{s.AutoRace.Earned}|{s.AutoRace.Exhausted}");
+            }
             sb.AppendLine($"lastSaved: {DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
             // one line per horse:  horse: Name|Type|Size|Fitness
             foreach (Horse h in s.Horses)

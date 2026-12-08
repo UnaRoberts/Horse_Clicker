@@ -130,7 +130,8 @@ namespace HorseClicker
                 // Selling takes two clicks so you don't lose a horse by accident
                 Rectangle sell = new(x + w - 62, ry + 8, 56, rowH - 20);
                 bool confirming = confirmSell == h && confirmTimer > 0;
-                bool clicked = UI.Button(sell, confirming ? "Sure?" : "Sell", true, UI.SmallText, UI.Money(h.SellPrice), selected: confirming);
+                bool away = s.IsAway(h); // auto-racing horses can't be sold
+                bool clicked = UI.Button(sell, away ? "Racing" : confirming ? "Sure?" : "Sell", !away, UI.SmallText, away ? "away" : UI.Money(h.SellPrice), selected: confirming);
                 if (clicked && Input.IsOver(listArea))
                 {
                     if (confirming || !Settings.ConfirmSell) toSell = h;

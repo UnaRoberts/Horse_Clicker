@@ -38,7 +38,7 @@ Rough phases:
 |---|---|---|---|
 | **1. Hobby farm** | 1–2 Small horses, clicking hay by hand | Paddock Derby ($5–40) | Grow a horse to Medium; save for a 2nd horse |
 | **2. Ranch** | 3–5 horses, first stablehands | Paddock Derby wins, County Cup | Large horses, Seasoned stablehands, pen level 2 |
-| **3. Stable empire** | 5–8 horses incl. Unicorns/Pegasus | County Cup + Grand Stakes ($100–900) | A team of 5 Large horses |
+| **3. Stable empire** | 5–8 horses incl. Unicorns/Pegasus | County Cup + Grand Stakes ($100–900), then **auto-race** once every league is won (passive money, costs hay snacks) | A team of 5 Large horses |
 | **4. Warlord** | Battling territory by territory (bigger teams each time) | Battle rewards ($300 → $15,000) | 15+ horses, then conquer The Glue Factory |
 
 ---

@@ -139,6 +139,12 @@
         // It costs (seconds taken off) x HayPerFeed, so a full snack is 10 hay for Earth, 20 Unicorn, 30 Pegasus.
         // Skipping a whole 30s rest = 30 / 60 / 90 hay: real clicks early on, cheap-ish once stablehands are Masters.
         public const float RestSnackSeconds = 10f;
+
+        // Auto-race (unlocks after WINNING every league once): one horse races its league on a loop.
+        // After every race a stablehand must bring it a snack, or it gets exhausted.
+        public const float AutoRaceBreakSeconds = 12f;   // cool-down lap + snack between auto-races
+        public const float AutoRaceDeathChance = 0.5f;   // each race run while exhausted
+        public static int AutoRaceSnackCost(HorseType t) => (int)(RestSnackSeconds * HayPerFeed(t)); // 10 / 20 / 30 hay
         public static int RestSnackCost(HorseType t, float restLeft) =>
             (int)MathF.Ceiling(MathF.Min(restLeft, RestSnackSeconds) * HayPerFeed(t));
 

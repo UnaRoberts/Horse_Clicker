@@ -24,6 +24,10 @@
         public readonly List<Horse> Horses = new();
         public readonly List<StableHand> Stablehands = new();
 
+        // Auto-race: unlocks when you've won every league once (index = Balance.Leagues)
+        public readonly bool[] LeaguesWon = new bool[Balance.Leagues.Length];
+        public readonly AutoRace AutoRace = new();
+
         public int TerritoriesConquered; // 0..5. Conquer them all to win.
         public double RunSeconds;        // play time since New Game (stops when you win)
         public int RunNumber;            // which New Game this is: run #001, #002... (0 = old save)
@@ -41,6 +45,12 @@
         public int HayPerClick => Balance.HayPerClick[PitchforkLevel];
         public bool PenFull => Horses.Count >= PenCapacity;
         public bool HasWon => TerritoriesConquered >= Balance.Territories.Length;
+        public bool AutoRaceUnlocked => LeaguesWon.All(w => w);
+        public int LeaguesWonCount => LeaguesWon.Count(w => w);
+
+        /// <summary> The auto-racer is "away": not in the pen, and can't race, battle or be sold. </summary>
+        public bool IsAway(Horse h) => AutoRace.Horse == h;
+        public List<Horse> HorsesHome => Horses.Where(h => !IsAway(h)).ToList();
         public float HayPerSecond => Stablehands.Count * Balance.StablehandHayPerSecond[StablehandTier];
 
         // No horses and can't afford one = stuck. The pen offers a free stray pony so you can always recover.
@@ -54,6 +64,8 @@
             foreach (Horse h in Horses)
                 h.TickTimers(deltaTime);
 
+            AutoRace.Update(this, deltaTime);
+
             // Stablehands gather hay...
             AddHay(HayPerSecond * deltaTime);
 
@@ -66,7 +78,7 @@
                 if (hand.WorkTimer > 0) continue;
 
                 // Feed the first hungry horse we have enough hay for (Unicorns eat 2, Pegasi 3)
-                Horse? hungry = Horses.FirstOrDefault(h => h.IsHungry && Hay >= h.HayPerFeed);
+                Horse? hungry = Horses.FirstOrDefault(h => h.IsHungry && !IsAway(h) && Hay >= h.HayPerFeed);
                 if (hungry == null)
                 {
                     hand.WorkTimer = 0.25f; // check again soon
@@ -189,6 +201,11 @@
 
         public void SellHorse(Horse horse)
         {
+            if (IsAway(horse))
+            {
+                Toast.Show($"{horse.Name} is auto-racing! Pull it out first.", Toast.Bad);
+                return;
+            }
             if (!Horses.Remove(horse)) return;
             Earn(horse.SellPrice);
             Toast.Show($"Sold {horse.Name} for ${horse.SellPrice}", Toast.Info);

@@ -22,6 +22,7 @@ public static class LoadGameFile
             GameState s = new();
             long lastSaved = 0;
             int handCount = 0;
+            string? autoRace = null;
             CultureInfo inv = CultureInfo.InvariantCulture;
 
             foreach (string raw in File.ReadAllLines(path))
@@ -54,6 +55,11 @@ public static class LoadGameFile
                     case "runSeconds": s.RunSeconds = double.Parse(value, inv); break;
                     case "runNumber": s.RunNumber = int.Parse(value, inv); break;
                     case "lastSaved": lastSaved = long.Parse(value, inv); break;
+                    case "leaguesWon":
+                        string[] won = value.Split(',');
+                        for (int i = 0; i < won.Length && i < s.LeaguesWon.Length; i++) s.LeaguesWon[i] = won[i].Trim() == "1";
+                        break;
+                    case "autoRace": autoRace = value; break; // needs the horses, so it's applied after the loop
                     case "horse":
                         string[] p = value.Split('|');
                         if (p.Length == 4 &&
@@ -69,6 +75,16 @@ public static class LoadGameFile
             }
 
             for (int i = 0; i < handCount; i++) s.Stablehands.Add(new StableHand());
+
+            // autoRace: horseIndex|league|races|earned|exhausted
+            if (autoRace != null)
+            {
+                string[] a = autoRace.Split('|');
+                if (a.Length >= 5 && int.TryParse(a[0], out int index) && index >= 0 && index < s.Horses.Count &&
+                    int.TryParse(a[1], out int league) && int.TryParse(a[2], out int races) &&
+                    long.TryParse(a[3], out long earned) && bool.TryParse(a[4], out bool exhausted))
+                    s.AutoRace.Restore(s.Horses[index], league, races, earned, exhausted);
+            }
 
             // Idle progress while the game was closed (counts at most 24 hours away)
             if (applyOfflineProgress && lastSaved > 0 && s.Stablehands.Count > 0)

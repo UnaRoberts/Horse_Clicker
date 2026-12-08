@@ -62,8 +62,13 @@ flowchart LR
 4. **Race**: pick a horse and a league. Win money by place. Your horse then rests (30s for 1st … 10s for 5th).
    **Hay snack:** drop hay on a resting horse (or press its snack button on the race screen) to take 10s off its rest.
    A snack costs 10 hay for an Earth horse, 20 for a Unicorn, 30 for a Pegasus.
-5. **Upgrade**: bigger pen (↑ next to *Horses*), a better pitchfork (*Farm* tab),
+5. **Upgrade**: bigger pen and a better pitchfork (*Farm* tab),
    and **stablehands** (*Hands* tab) who gather hay and feed horses for you, even while you're racing.
+   **Auto-race** (mid-game): once you've **won** every league once, enroll one horse under the START RACE button.
+   It races its league on a loop (watch it on the little track at the bottom of the pen) and earns money while you do other things.
+   Each race costs the entry fee, then a stablehand brings a hay snack (10 / 20 / 30 hay).
+   No stablehand or not enough hay = **exhausted**: the game stops and asks you to pull it out.
+   Keep it racing exhausted and every race has a **50% chance it dies**.
 6. **Battle**: send a team to attack a rival ranch. Win for LOTS of money and conquer the territory.
    Each territory needs a different team size: 1–5, 1–5, **5–8**, **10–12**, and **15+** for the last one.
    Horses that fall are gone forever (so sad). Afterwards, click the fallen horses (or **Sell all horse corpses**) for a little money.
@@ -130,7 +135,7 @@ flowchart LR
 ```text
 ┌────────┬──────────────────────────────────┬────────┬──────────────────────┐
 │ Home   │                                  │ [HAY]  │ Horses | Hands | Farm│
-│        │       the pen                    │  +1    │──────────────────────│
+│        │       the pen                    │  37    │──────────────────────│
 │ Race   │   (your horses wander here)      │        │ Buy a horse          │
 │        │                                  │  o     │  Earth      $50      │
 │ Battle │                                  │ /|\    │  Unicorn    $250     │
@@ -138,8 +143,8 @@ flowchart LR
 │ STATS  │                                  │ hands  │                      │
 │ $1240  │                                  │        │ Your horses (3/5)    │
 │ Dead 1 │                                  │        │  Buttercup  [Sell]   │
-│ Save   ├──────────────────────────────────┤        │  Comet      [Sell]   │
-│ Menu   │ Horses: 3/5 ^   Hay: 37      $$$ │        │                      │
+│ Save   ├──────────────────────────────────┤  3/5   │  Comet      [Sell]   │
+│ Menu   │ Star  [auto-race mini track] Pull│ $1240  │                      │
 └────────┴──────────────────────────────────┴────────┴──────────────────────┘
 ```
 
@@ -149,7 +154,9 @@ flowchart LR
 | Feed a horse | Drag from the hay bale and drop on a horse |
 | Pet a horse | Click it (<3) |
 | See a horse's stats | Hover it |
-| Upgrade the pen | Click the ↑ arrow in the bottom bar (hover for the price) |
+| Upgrade the pen | *Farm* tab → **Pen** |
+| Auto-race a horse | Win every league once, then Race → pick horse + league → **Enroll in auto-race** |
+| Stop auto-racing | **Pull out** on the track at the bottom of the pen (or on the Race screen) |
 | Sell a horse | *Horses* tab → **Sell**, then click again to confirm |
 | Scroll lists | Mouse wheel |
 | Save now | **Save** (bottom left) – it also autosaves |
@@ -276,7 +283,8 @@ More diagrams (full class diagram, race/battle state machines, feeding sequence)
 | `Engine/Core/HorseNames.cs` | Picks horse names from the text files below (no duplicates; adds a number if it runs out). |
 | `Assets/Names/HorseNames.txt` | **Your horses' names**, one per line. Add more! (also used for race rivals) |
 | `Assets/Names/EnemyNames.txt` | Battle enemies' names, one per line. |
-| `Engine/Scenes/PenScene.cs` | Home: pen, hay bale, drag-to-feed, stablehands, bottom bar, stray-pony rescue. |
+| `Engine/Scenes/PenScene.cs` | Home: pen, hay bale (+ hay count), drag-to-feed, stablehands, horses + money, auto-race track, stray-pony rescue. |
+| `Engine/Core/AutoRace.cs` / `Engine/Graphics/UI/AutoRaceTrack.cs` | Auto-race: the looping race, snacks, exhaustion + 50% death; and the mini track drawn at the bottom of the pen. |
 | `Engine/Scenes/RaceScene.cs` | Pick horse + league → countdown → race → results. |
 | `Engine/Scenes/BattleScene.cs` | Pick territory + team → fight → corpses / rewards. |
 | `Engine/Scenes/Scene.cs`, `SceneManager.cs` | Scene base class and switching. |

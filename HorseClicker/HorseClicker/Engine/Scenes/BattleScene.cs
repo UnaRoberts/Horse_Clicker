@@ -37,14 +37,14 @@ namespace HorseClicker
 
         private static bool IsFinal(int territory) => territory == Balance.Territories.Length - 1;
 
-        private static int MaxTeamNow(Territory t) => Math.Min(t.MaxTeam, GameState.Current.Horses.Count);
+        private static int MaxTeamNow(Territory t) => Math.Min(t.MaxTeam, GameState.Current.HorsesHome.Count); // auto-racers can't fight
 
         private const float FieldTop = 60;
 
         public override void OnEnter()
         {
             GameState s = GameState.Current;
-            team.RemoveWhere(h => !s.Horses.Contains(h));
+            team.RemoveWhere(h => !s.Horses.Contains(h) || s.IsAway(h));
             if (chosenTerritory < 0 || chosenTerritory > s.TerritoriesConquered || chosenTerritory >= Balance.Territories.Length)
                 chosenTerritory = Math.Min(s.TerritoriesConquered, Balance.Territories.Length - 1);
         }
@@ -475,8 +475,9 @@ namespace HorseClicker
             string maxText = chosen.MaxTeam == Balance.AllHorses ? "all" : chosen.MaxTeam.ToString();
             string needs = chosen.MaxTeam == Balance.AllHorses ? $"{chosen.MinTeam}+" : $"{chosen.MinTeam}-{chosen.MaxTeam}";
             Raylib.DrawText($"2. Pick your team ({team.Count}, needs {needs})", rx, 70, 20, Color.Black);
+            List<Horse> home = s.HorsesHome; // the auto-racer is away at the track
 
-            if (s.Horses.Count == 0)
+            if (home.Count == 0)
             {
                 Raylib.DrawText("You need horses to battle! Buy some at Home.", rx, 100, UI.SmallText, UI.Muted);
             }
@@ -486,7 +487,7 @@ namespace HorseClicker
                 int n = maxTeam;
                 if (n == s.Horses.Count && n - 1 >= chosen.MinTeam) n--;
                 team.Clear();
-                foreach (Horse h in s.Horses.OrderByDescending(h => h.MaxHealth * h.Power).Take(n))
+                foreach (Horse h in home.OrderByDescending(h => h.MaxHealth * h.Power).Take(n))
                     team.Add(h);
             }
 
@@ -495,12 +496,12 @@ namespace HorseClicker
             int listBottom = screenH - 150;
             Rectangle listArea = new(rx, listTop, rw, listBottom - listTop);
             if (Input.IsOver(listArea)) teamScroll -= Input.Wheel * 30;
-            teamScroll = Math.Clamp(teamScroll, 0, MathF.Max(0, s.Horses.Count * (cardH + 6) - listArea.Height));
+            teamScroll = Math.Clamp(teamScroll, 0, MathF.Max(0, home.Count * (cardH + 6) - listArea.Height));
 
             UI.BeginClip(new Rectangle(listArea.X, listArea.Y, listArea.Width + 1, listArea.Height));
-            for (int i = 0; i < s.Horses.Count; i++)
+            for (int i = 0; i < home.Count; i++)
             {
-                Horse h = s.Horses[i];
+                Horse h = home[i];
                 int y = (int)(listTop + i * (cardH + 6) - teamScroll);
                 bool inTeam = team.Contains(h);
                 if (UI.Button(new Rectangle(rx, y, rw, cardH), "", true, selected: inTeam) && Input.IsOver(listArea))
@@ -529,7 +530,7 @@ namespace HorseClicker
             bool sizeOk = team.Count >= chosen.MinTeam && team.Count <= chosen.MaxTeam && team.Count > 0;
             bool canFight = unlocked && sizeOk;
             string fightSub = !unlocked ? "pick a territory"
-                : s.Horses.Count < chosen.MinTeam ? $"you need at least {chosen.MinTeam} horses (you own {s.Horses.Count})"
+                : home.Count < chosen.MinTeam ? $"you need at least {chosen.MinTeam} horses (you have {home.Count} at home)"
                 : !sizeOk ? $"pick {chosen.TeamSizeText}"
                 : $"Attack {chosen.Name}";
             if (UI.Button(new Rectangle(rx, screenH - 84, rw, 70), "FIGHT!", canFight, 40, fightSub))
