@@ -28,6 +28,10 @@ namespace HorseClicker
 
         public static void EndClip() => Raylib.EndScissorMode();
 
+        /// <summary> Size of all the small print (labels, details, tooltips). Was 10; bump it here to change it everywhere. </summary>
+        public const int SmallText = 12;
+        private const int SmallLine = SmallText + 3; // line spacing for small print
+
         public static readonly Color Paper = new(252, 250, 244, 255);
         public static readonly Color Hover = new(235, 235, 235, 255);
         public static readonly Color Disabled = new(225, 225, 225, 255);
@@ -54,9 +58,9 @@ namespace HorseClicker
             }
             else
             {
-                int top = (int)(r.Y + (r.Height - fontSize - 14) / 2);
+                int top = (int)(r.Y + (r.Height - fontSize - SmallText - 4) / 2);
                 TextCentered(label, (int)(r.X + r.Width / 2), top, fontSize, textColor);
-                TextCentered(subLabel, (int)(r.X + r.Width / 2), top + fontSize + 4, 10, enabled ? MoneyGreen : Muted);
+                TextCentered(subLabel, (int)(r.X + r.Width / 2), top + fontSize + 4, SmallText, enabled ? MoneyGreen : Muted);
             }
 
             if (hover && enabled && !Blocked) UI.ShowHandCursor();
@@ -80,9 +84,9 @@ namespace HorseClicker
 
         public static void Tooltip(string[] lines, Vector2 at)
         {
-            const int size = 10;
+            const int size = SmallText;
             int w = lines.Max(l => Raylib.MeasureText(l, size)) + 16;
-            int h = lines.Length * 14 + 10;
+            int h = lines.Length * SmallLine + 10;
             int x = (int)at.X + 16;
             int y = (int)at.Y + 16;
             if (x + w > Game.ScreenWidth) x = (int)at.X - w - 8;
@@ -91,7 +95,7 @@ namespace HorseClicker
             Raylib.DrawRectangle(x, y, w, h, Paper);
             Raylib.DrawRectangleLines(x, y, w, h, Ink);
             for (int i = 0; i < lines.Length; i++)
-                Raylib.DrawText(lines[i], x + 8, y + 6 + i * 14, size, i == 0 ? Ink : new Color(60, 60, 60, 255));
+                Raylib.DrawText(lines[i], x + 8, y + 6 + i * SmallLine, size, i == 0 ? Ink : new Color(60, 60, 60, 255));
         }
 
         // The mouse cursor is decided each frame, then applied once at the end

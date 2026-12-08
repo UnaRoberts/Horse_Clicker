@@ -77,8 +77,8 @@ namespace HorseClicker
         private static void DrawStats(GameState s, int y)
         {
             const int left = 10, right = Width - 10;
-            Raylib.DrawText("STATS", left, y, 10, Color.Black);
-            y += 13;
+            Raylib.DrawText("STATS", left, y, UI.SmallText, Color.Black);
+            y += 15;
             Raylib.DrawLine(left, y, right, y, Color.Black);
             y += 7;
 
@@ -87,23 +87,28 @@ namespace HorseClicker
 
             void Row(string label, string value, Color valueColor)
             {
-                Raylib.DrawText(label, left, y, 10, UI.Muted);
-                Raylib.DrawText(value, right - Raylib.MeasureText(value, 10), y, 10, valueColor);
-                y += 15;
+                Raylib.DrawText(label, left, y, UI.SmallText, UI.Muted);
+                Raylib.DrawText(value, right - Raylib.MeasureText(value, UI.SmallText), y, UI.SmallText, valueColor);
+                y += 16;
+            }
+            void Heading(string text)
+            {
+                y += 4;
+                Raylib.DrawText(text, left, y, UI.SmallText, Color.Black);
+                y += 16;
             }
 
             Row("Hay", ((int)s.Hay).ToString(), Color.Black);
             Row("Land", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", Color.Black);
             Row("Time", UI.Time(s.RunSeconds), s.HasWon ? UI.MoneyGreen : Color.Black);
 
-            y += 4;
-            Raylib.DrawLine(left, y, right, y, new Color(200, 200, 200, 255));
-            y += 8;
-
+            // (short labels so the bigger text fits the 100px sidebar)
+            Heading("HORSES");
             Row("Bought", s.HorsesBought.ToString(), Color.Black);
             Row("Dead", s.HorsesLost.ToString(), s.HorsesLost > 0 ? Toast.Bad : Color.Black);
-            Row("Races won", s.RacesWon.ToString(), Color.Black);
-            Row("Battles won", s.BattlesWon.ToString(), Color.Black);
+            Heading("WINS");
+            Row("Races", s.RacesWon.ToString(), Color.Black);
+            Row("Battles", s.BattlesWon.ToString(), Color.Black);
         }
 
         private static void DrawIcon(SceneId id, Rectangle box)

@@ -145,7 +145,7 @@ namespace HorseClicker
                 int survivors = run.Horses.Count(h => h.Survived);
                 string runName = run.Number > 0 ? RunHistory.Label(run.Number) + "   " : "";
                 string info = $"{runName}{run.Date:MMM d, yyyy}   {run.Horses.Count} horses, {survivors} came home";
-                Raylib.DrawText(info, left + 150, y + 4, 10, UI.Muted);
+                Raylib.DrawText(info, left + 150, y + 4, UI.SmallText, UI.Muted);
 
                 // Little horses for everyone who rode in (grey = fell)
                 int ix = left + 150;
@@ -210,7 +210,7 @@ namespace HorseClicker
             Rectangle r = new(x, y, w, 50);
             bool clicked = UI.Button(r, "", true, selected: on);
             Raylib.DrawText(label, x + 14, y + 8, 20, Color.Black);
-            Raylib.DrawText(hint, x + 14, y + 32, 10, UI.Muted);
+            Raylib.DrawText(hint, x + 14, y + 32, UI.SmallText, UI.Muted);
             string state = on ? "ON" : "OFF";
             Raylib.DrawText(state, x + w - Raylib.MeasureText(state, 20) - 14, y + 15, 20, on ? UI.MoneyGreen : UI.Muted);
             y += 58;

@@ -163,7 +163,7 @@ namespace HorseClicker
             foreach (RaceHorse r in racers)
             {
                 int laneTop = (int)(r.Position.Y - LaneHeight * 0.55f);
-                Raylib.DrawText(r.IsPlayer ? $"YOU: {r.Name}" : r.Name, Sidebar.Width + 8, laneTop + 6, 10, r.IsPlayer ? Color.Black : UI.Muted);
+                Raylib.DrawText(r.IsPlayer ? $"YOU: {r.Name}" : r.Name, Sidebar.Width + 8, laneTop + 6, UI.SmallText, r.IsPlayer ? Color.Black : UI.Muted);
                 if (r.Place > 0)
                 {
                     int lx = (int)FinishX + 18, ly = (int)r.Position.Y - 10;
@@ -236,7 +236,7 @@ namespace HorseClicker
             y += 10;
             UI.TextCentered(payout > 0 ? $"Prize: ${payout}" : "No prize this time", cx, y, 20, payout > 0 ? UI.MoneyGreen : UI.Muted);
             y += 26;
-            UI.TextCentered($"{mine.Name} needs {restGiven:0}s of rest.", cx, y, 10, UI.Muted);
+            UI.TextCentered($"{mine.Name} needs {restGiven:0}s of rest.", cx, y, UI.SmallText, UI.Muted);
 
             float by = box.Y + box.Height - 58;
             if (UI.Button(new Rectangle(cx - 210, by, 200, 42), "Pick another"))
@@ -287,9 +287,9 @@ namespace HorseClicker
 
                 UI.PictureFit(h.Texture, new Rectangle(x + 6, y + 6, 70, cardH - 12), h.Tint);
                 Raylib.DrawText(h.Name, x + 84, y + 8, 20, Color.Black);
-                Raylib.DrawText($"{h.Description} - {h.SpeedMph:0.0} mph", x + 84, y + 32, 10, UI.Muted);
+                Raylib.DrawText($"{h.Description} - {h.SpeedMph:0.0} mph", x + 84, y + 30, UI.SmallText, UI.Muted);
                 string status = h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
-                Raylib.DrawText(status, x + 84, y + 45, 10, h.IsRested ? UI.MoneyGreen : Toast.Bad);
+                Raylib.DrawText(status, x + 84, y + 45, UI.SmallText, h.IsRested ? UI.MoneyGreen : Toast.Bad);
             }
             UI.EndClip();
 
@@ -306,9 +306,9 @@ namespace HorseClicker
                     chosenLeague = i;
 
                 Raylib.DrawText(l.Name, rx + 10, ly + 8, 20, Color.Black);
-                Raylib.DrawText(l.EntryFee > 0 ? $"Entry ${l.EntryFee}" : "Free entry", rx + 10, ly + 32, 10, Color.Black);
-                Raylib.DrawText($"Rivals run {l.MinMph:0}-{l.MaxMph:0} mph", rx + 10, ly + 46, 10, UI.Muted);
-                Raylib.DrawText($"Prizes: ${l.Payouts[0]} / ${l.Payouts[1]} / ${l.Payouts[2]} / ${l.Payouts[3]} / ${l.Payouts[4]}", rx + 10, ly + 60, 10, UI.MoneyGreen);
+                Raylib.DrawText(l.EntryFee > 0 ? $"Entry ${l.EntryFee}" : "Free entry", rx + 10, ly + 32, UI.SmallText, Color.Black);
+                Raylib.DrawText($"Rivals run {l.MinMph:0}-{l.MaxMph:0} mph", rx + 10, ly + 46, UI.SmallText, UI.Muted);
+                Raylib.DrawText($"Prizes: ${l.Payouts[0]} / ${l.Payouts[1]} / ${l.Payouts[2]} / ${l.Payouts[3]} / ${l.Payouts[4]}", rx + 10, ly + 60, UI.SmallText, UI.MoneyGreen);
                 ly += 100;
             }
 
@@ -320,7 +320,7 @@ namespace HorseClicker
                             : chosenHorse.SpeedMph >= (l.MinMph + l.MaxMph) / 2 ? "Good odds!"
                             : chosenHorse.SpeedMph >= l.MinMph ? "It'll be close..."
                             : "Your horse is outclassed here.";
-                Raylib.DrawText(hint, rx, ly + 4, 10, UI.Muted);
+                Raylib.DrawText(hint, rx, ly + 4, UI.SmallText, UI.Muted);
             }
 
             bool ready = chosenHorse != null && chosenHorse.IsRested;
@@ -339,7 +339,7 @@ namespace HorseClicker
                 "Bigger horses + Pegasus wings = more mph.",
                 "After racing, horses rest 10-30s.",
             };
-            foreach (string l in lines) { Raylib.DrawText(l, x, y, 10, UI.Muted); y += 14; }
+            foreach (string l in lines) { Raylib.DrawText(l, x, y, UI.SmallText, UI.Muted); y += 16; }
         }
 
         private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };

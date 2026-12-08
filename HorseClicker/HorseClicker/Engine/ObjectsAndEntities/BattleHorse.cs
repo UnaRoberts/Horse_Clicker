@@ -110,7 +110,7 @@ namespace HorseClicker
                 Raylib.DrawRectangle(x + i * (pip + gap), y, pip, pip, c);
                 Raylib.DrawRectangleLines(x + i * (pip + gap), y, pip, pip, new Color(60, 60, 60, 255));
             }
-            UI.TextCentered(Name, (int)(b.X + b.Width / 2), y - 12, 10, IsPlayer ? Color.Black : Art.EnemyInk);
+            UI.TextCentered(Name, (int)(b.X + b.Width / 2), y - 14, UI.SmallText, IsPlayer ? Color.Black : Art.EnemyInk);
         }
     }
 }

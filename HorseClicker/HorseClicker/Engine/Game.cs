@@ -210,7 +210,7 @@ namespace HorseClicker
             Run? best = RunHistory.Best(1).FirstOrDefault();
             bool newBest = best != null && Math.Abs(best.Seconds - s.RunSeconds) < 0.5;
             UI.TextCentered($"Your time: {UI.Time(s.RunSeconds)}", cx, y, 30, UI.MoneyGreen); y += 34;
-            UI.TextCentered(newBest ? "NEW PERSONAL BEST!" : best != null ? $"Best: {UI.Time(best.Seconds)}" : "", cx, y, 10, newBest ? Art.UnicornInk : UI.Muted); y += 20;
+            UI.TextCentered(newBest ? "NEW PERSONAL BEST!" : best != null ? $"Best: {UI.Time(best.Seconds)}" : "", cx, y, UI.SmallText, newBest ? Art.UnicornInk : UI.Muted); y += 20;
 
             string[] stats =
             {

@@ -172,7 +172,7 @@ namespace HorseClicker
 
             if (Fitness >= Balance.MaxFitness)
             {
-                UI.TextCentered("MAX", (int)(b.X + b.Width / 2), y - 4, 10, Color.DarkGreen);
+                UI.TextCentered("MAX", (int)(b.X + b.Width / 2), y - 6, UI.SmallText, Color.DarkGreen);
             }
             else if (FeedCooldown > 0)
             {
@@ -182,7 +182,7 @@ namespace HorseClicker
             }
             else
             {
-                UI.TextCentered("hungry!", (int)(b.X + b.Width / 2), y - 4, 10, new Color(200, 90, 0, 255));
+                UI.TextCentered("hungry!", (int)(b.X + b.Width / 2), y - 6, UI.SmallText, new Color(200, 90, 0, 255));
             }
 
             if (hovered)

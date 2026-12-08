@@ -403,10 +403,10 @@ namespace HorseClicker
             string losses = lost == 0 ? "All your horses made it home!" : lost == 1 ? "1 horse fell in battle. So sad." : $"{lost} horses fell in battle. So sad.";
             if (GameState.Current.Horses.Count == 0)
                 losses += GameState.Current.NeedsRescue ? " Head Home: a stray pony needs a new owner." : " Head Home to buy a new horse.";
-            UI.TextCentered(losses, cx, y, 10, Color.Black);
-            y += 14;
+            UI.TextCentered(losses, cx, y, UI.SmallText, Color.Black);
+            y += 15;
             if (fighters.Any(f => f.Dead && !f.Sold))
-                UI.TextCentered("Click the fallen horses to sell them for a little money.", cx, y, 10, UI.Muted);
+                UI.TextCentered("Click the fallen horses to sell them for a little money.", cx, y, UI.SmallText, UI.Muted);
 
             long unsold = UnsoldCorpseValue;
             if (unsold > 0 &&
@@ -457,13 +457,13 @@ namespace HorseClicker
                 Raylib.DrawText($"{i + 1}. {t.Name}", left + 10, y + 8, 20, c);
                 string status = conquered ? "CONQUERED" : next ? "NEXT TARGET" : "LOCKED";
                 Color statusColor = conquered ? UI.MoneyGreen : next ? Toast.Bad : UI.Muted;
-                Raylib.DrawText(status, left + tw - Raylib.MeasureText(status, 10) - 10, y + 12, 10, statusColor);
+                Raylib.DrawText(status, left + tw - Raylib.MeasureText(status, UI.SmallText) - 10, y + 12, UI.SmallText, statusColor);
 
                 long pay = conquered ? (long)(t.Reward * Balance.SkirmishRewardFraction) : t.Reward;
-                Raylib.DrawText(locked ? "Conquer the one before it first" : $"Reward: ${pay}{(conquered ? " (skirmish)" : "")}", left + 10, y + 34, 10, locked ? UI.Muted : UI.MoneyGreen);
-                Raylib.DrawText(DescribeEnemies(t), left + 10, y + 50, 10, UI.Muted);
-                string teamText = IsFinal(i) ? $"Team: {t.TeamSizeText} - conquer it to win the game!" : $"Team: {t.TeamSizeText}";
-                Raylib.DrawText(teamText, left + 10, y + 66, 10, IsFinal(i) && !locked ? Art.UnicornInk : c);
+                Raylib.DrawText(locked ? "Conquer the one before it first" : $"Reward: ${pay}{(conquered ? " (skirmish)" : "")}", left + 10, y + 34, UI.SmallText, locked ? UI.Muted : UI.MoneyGreen);
+                Raylib.DrawText(DescribeEnemies(t), left + 10, y + 50, UI.SmallText, UI.Muted);
+                string teamText = IsFinal(i) ? $"Team: {t.TeamSizeText} - win the game!" : $"Team: {t.TeamSizeText}";
+                Raylib.DrawText(teamText, left + 10, y + 66, UI.SmallText, IsFinal(i) && !locked ? Art.UnicornInk : c);
                 DrawEnemyPreview(t, new Rectangle(left + tw - 150, y + 30, 140, th - 36), locked);
             }
 
@@ -478,9 +478,9 @@ namespace HorseClicker
 
             if (s.Horses.Count == 0)
             {
-                Raylib.DrawText("You need horses to battle! Buy some at Home.", rx, 100, 10, UI.Muted);
+                Raylib.DrawText("You need horses to battle! Buy some at Home.", rx, 100, UI.SmallText, UI.Muted);
             }
-            else if (UI.Button(new Rectangle(rx + rw - 110, 66, 110, 26), "Pick strongest", true, 10))
+            else if (UI.Button(new Rectangle(rx + rw - 110, 66, 110, 26), "Pick strongest", true, UI.SmallText))
             {
                 // Strongest horses up to the limit, but leave one home as a witness if the team allows it
                 int n = maxTeam;
@@ -511,19 +511,19 @@ namespace HorseClicker
                 }
                 UI.PictureFit(h.Texture, new Rectangle(rx + 6, y + 5, 56, cardH - 10), h.Tint);
                 Raylib.DrawText(h.Name, rx + 70, y + 8, 20, Color.Black);
-                Raylib.DrawText($"{h.Description}   HP {h.MaxHealth}   Power {h.Power}", rx + 70, y + 31, 10, UI.Muted);
-                Raylib.DrawText(inTeam ? "IN TEAM" : "", rx + rw - 60, y + 8, 10, UI.MoneyGreen);
+                Raylib.DrawText($"{h.Description}   HP {h.MaxHealth}   Power {h.Power}", rx + 70, y + 31, UI.SmallText, UI.Muted);
+                Raylib.DrawText(inTeam ? "IN TEAM" : "", rx + rw - 60, y + 8, UI.SmallText, UI.MoneyGreen);
             }
             UI.EndClip();
 
             // --- fight button
             int teamHp = team.Sum(h => h.MaxHealth), teamPow = team.Sum(h => h.Power);
-            Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 10, 10, Color.Black);
+            Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 8, UI.SmallText, Color.Black);
             bool allIn = team.Count > 0 && team.Count == s.Horses.Count;
             string enemyText = $"Enemy brings {Math.Max(1, team.Count - 1)}-{team.Count + 1} horses.";
-            Raylib.DrawText(enemyText, rx, listBottom + 24, 10, UI.Muted);
+            Raylib.DrawText(enemyText, rx, listBottom + 24, UI.SmallText, UI.Muted);
             Raylib.DrawText(allIn ? (s.Horses.Count == 1 ? "This is your ONLY horse! If it falls, it's gone forever." : "You're sending EVERY horse you own! Fallen horses are gone forever.")
-                                  : "Horses that fall in battle are gone forever!", rx, listBottom + 38, 10, Toast.Bad);
+                                  : "Horses that fall in battle are gone forever!", rx, listBottom + 40, UI.SmallText, Toast.Bad);
 
             bool unlocked = chosenTerritory >= 0 && chosenTerritory <= s.TerritoriesConquered && chosenTerritory < Balance.Territories.Length;
             bool sizeOk = team.Count >= chosen.MinTeam && team.Count <= chosen.MaxTeam && team.Count > 0;

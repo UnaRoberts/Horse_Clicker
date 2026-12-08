@@ -87,7 +87,7 @@ namespace HorseClicker
 
                 UI.PictureFit(Art.HorseTexture(type), new Rectangle(x + 6, y + 6, 66, 46), canBuy ? Art.HorseInk(type) : UI.Muted);
                 Raylib.DrawText(type.ToString(), x + 80, y + 8, 20, canBuy ? Color.Black : UI.Muted);
-                Raylib.DrawText(blurb, x + 80, y + 32, 10, UI.Muted);
+                Raylib.DrawText(blurb, x + 80, y + 32, UI.SmallText, UI.Muted);
                 string priceText = s.PenFull ? "Pen full" : $"${price}";
                 int pw = Raylib.MeasureText(priceText, 20);
                 Raylib.DrawText(priceText, x + w - pw - 8, y + 8, 20, s.PenFull ? Toast.Bad : canBuy ? UI.MoneyGreen : UI.Muted);
@@ -109,7 +109,7 @@ namespace HorseClicker
 
             if (s.Horses.Count == 0)
             {
-                Raylib.DrawText("No horses yet!", x, y, 10, UI.Muted);
+                Raylib.DrawText("No horses yet!", x, y, UI.SmallText, UI.Muted);
                 return;
             }
 
@@ -123,14 +123,14 @@ namespace HorseClicker
 
                 Raylib.DrawRectangleLines(x, ry, w, rowH - 4, new Color(180, 180, 180, 255));
                 UI.PictureFit(h.Texture, new Rectangle(x + 4, ry + 4, 44, rowH - 12), h.Tint);
-                Raylib.DrawText(h.Name, x + 54, ry + 5, 10, Color.Black);
-                Raylib.DrawText($"{h.Description}  fit {h.Fitness}", x + 54, ry + 19, 10, UI.Muted);
-                Raylib.DrawText($"{h.SpeedMph:0.0} mph  HP{h.MaxHealth} P{h.Power}", x + 54, ry + 31, 10, UI.Muted);
+                Raylib.DrawText(h.Name, x + 54, ry + 3, UI.SmallText, Color.Black);
+                Raylib.DrawText($"{h.Description}  fit {h.Fitness}", x + 54, ry + 17, UI.SmallText, UI.Muted);
+                Raylib.DrawText($"{h.SpeedMph:0.0} mph  HP{h.MaxHealth} P{h.Power}", x + 54, ry + 30, UI.SmallText, UI.Muted);
 
                 // Selling takes two clicks so you don't lose a horse by accident
                 Rectangle sell = new(x + w - 62, ry + 8, 56, rowH - 20);
                 bool confirming = confirmSell == h && confirmTimer > 0;
-                bool clicked = UI.Button(sell, confirming ? "Sure?" : "Sell", true, 10, UI.Money(h.SellPrice), selected: confirming);
+                bool clicked = UI.Button(sell, confirming ? "Sure?" : "Sell", true, UI.SmallText, UI.Money(h.SellPrice), selected: confirming);
                 if (clicked && Input.IsOver(listArea))
                 {
                     if (confirming || !Settings.ConfirmSell) toSell = h;
@@ -164,8 +164,8 @@ namespace HorseClicker
 
             Raylib.DrawText($"Rank: {Balance.StablehandTierNames[tier]}", x, y, 20, Color.Black);
             y += 24;
-            Raylib.DrawText($"Gathers {Balance.StablehandHayPerSecond[tier]:0.##} hay/s each", x, y, 10, UI.Muted); y += 14;
-            Raylib.DrawText($"Feeds a horse every {Balance.StablehandFeedDelay[tier]:0.##}s each", x, y, 10, UI.Muted); y += 22;
+            Raylib.DrawText($"Gathers {Balance.StablehandHayPerSecond[tier]:0.##} hay/s each", x, y, UI.SmallText, UI.Muted); y += 16;
+            Raylib.DrawText($"Feeds a horse every {Balance.StablehandFeedDelay[tier]:0.##}s each", x, y, UI.SmallText, UI.Muted); y += 22;
 
             long tierCost = s.NextTierCost;
             if (tierCost >= 0)
@@ -174,20 +174,20 @@ namespace HorseClicker
                 if (UI.Button(new Rectangle(x, y, w, 50), $"Train to {next}", s.Money >= tierCost, 20, $"${tierCost}"))
                     s.UpgradeStablehandTier();
                 y += 56;
-                Raylib.DrawText($"{next}: {Balance.StablehandHayPerSecond[tier + 1]:0.##} hay/s, feeds every {Balance.StablehandFeedDelay[tier + 1]:0.##}s", x, y, 10, UI.Muted);
+                Raylib.DrawText($"{next}: {Balance.StablehandHayPerSecond[tier + 1]:0.##} hay/s, feeds every {Balance.StablehandFeedDelay[tier + 1]:0.##}s", x, y, UI.SmallText, UI.Muted);
                 y += 24;
             }
             else
             {
-                Raylib.DrawText("Your stablehands are Masters!", x, y, 10, UI.MoneyGreen);
+                Raylib.DrawText("Your stablehands are Masters!", x, y, UI.SmallText, UI.MoneyGreen);
                 y += 24;
             }
 
             Raylib.DrawLine(x, y, x + w, y, new Color(200, 200, 200, 255));
             y += 12;
-            Raylib.DrawText($"Total: {s.HayPerSecond:0.##} hay per second", x, y, 10, Color.Black);
+            Raylib.DrawText($"Total: {s.HayPerSecond:0.##} hay per second", x, y, UI.SmallText, Color.Black);
             y += 14;
-            Raylib.DrawText("Tip: they skip horses at max fitness.", x, y, 10, UI.Muted);
+            Raylib.DrawText("Tip: they skip horses at max fitness.", x, y, UI.SmallText, UI.Muted);
         }
 
         // ------------------------------------------------------------------ Farm
@@ -230,15 +230,15 @@ namespace HorseClicker
             foreach (string word in text.Split(' '))
             {
                 string attempt = line.Length == 0 ? word : line + " " + word;
-                if (Raylib.MeasureText(attempt, 10) > maxWidth)
+                if (Raylib.MeasureText(attempt, UI.SmallText) > maxWidth)
                 {
-                    Raylib.DrawText(line, x, y, 10, UI.Muted);
-                    y += 13;
+                    Raylib.DrawText(line, x, y, UI.SmallText, UI.Muted);
+                    y += 15;
                     line = word;
                 }
                 else line = attempt;
             }
-            if (line.Length > 0) Raylib.DrawText(line, x, y, 10, UI.Muted);
+            if (line.Length > 0) Raylib.DrawText(line, x, y, UI.SmallText, UI.Muted);
         }
     }
 }

@@ -32,6 +32,12 @@ namespace HorseClicker
         private Vector2 pressStart;
         private float baleSquish;
 
+        // Hints pop up as toasts (like "Game saved!"), each one only once per play session
+        private readonly HashSet<string> hintsShown = new();
+        private string? pendingHint;
+        private float pendingHintTimer;
+        private const float HintDelaySeconds = 1.5f; // the situation has to last this long before the hint pops up
+
         public override int ToastCenterX => (Sidebar.Width + StripX) / 2;
 
         public PenScene()
@@ -52,6 +58,7 @@ namespace HorseClicker
         {
             GameState s = GameState.Current;
             ListenForStablehands(s);
+            UpdateHint(s, deltaTime);
 
             base.Update(deltaTime); // the store
 
@@ -64,7 +71,7 @@ namespace HorseClicker
                 if (hay.Arrived)
                 {
                     flyingHay.Remove(hay);
-                    FloatingText.Spawn("+1", hay.Position, Art.HayInk, 10);
+                    FloatingText.Spawn("+1", hay.Position, Art.HayInk, UI.SmallText);
                 }
             }
 
@@ -171,14 +178,25 @@ namespace HorseClicker
 
             if (dragging)
                 Hay.DrawAt(Input.MousePosition);
+            else if (s.Stablehands.Count == 0 && Input.IsOver(PlaceholderHandArea))
+                UI.Tooltip(new[]
+                {
+                    "Stablehand (none hired yet)",
+                    "Stablehands gather hay and feed your",
+                    "hungry horses for you, even while",
+                    "you're away at the races.",
+                    "Hire one in the shop's Hands tab ->",
+                }, Input.MousePosition); // drawn last so it sits on top of the shop
         }
+
+        // The grey "empty" stablehand and its "hire in Hands tab" note
+        private static Rectangle PlaceholderHandArea => new(StripX + 4, StablehandPosition(0).Y - 4, StripWidth - 8, 84);
 
         private void DrawPen(GameState s)
         {
             Rectangle f = Fence;
             Raylib.DrawRectangleRec(f, Color.White);
             UI.Picture(Art.Pen, f, Art.FenceInk);
-            DrawHint(s, f);
 
             // Horses further down the screen are drawn last so they appear in front
             List<Horse> ordered = s.Horses.OrderBy(h => h.Position.Y).ToList();
@@ -212,20 +230,36 @@ namespace HorseClicker
                 s.AdoptStray();
         }
 
-        private void DrawHint(GameState s, Rectangle f)
+        private static string? CurrentHint(GameState s)
         {
-            string hint;
-            if (s.NeedsRescue) return; // the rescue button is showing instead
-            if (s.Horses.Count == 0) hint = "Your pen is empty! Buy your first horse in the shop ->";
-            else if (s.Hay < 1) hint = "Click the hay bale (top right) to gather hay";
-            else if (s.Stablehands.Count == 0 && s.Horses.Any(h => h.IsHungry)) hint = "Drag hay from the bale onto a hungry horse to feed it";
-            else return;
+            if (s.NeedsRescue) return null; // the rescue button is showing instead
+            if (s.Horses.Count == 0) return "Your pen is empty! Buy your first horse in the shop ->";
+            if (s.Hay < 1) return "Click the hay bale (top right) to gather hay";
+            if (s.Stablehands.Count == 0 && s.Horses.Any(h => h.IsHungry)) return "Drag hay from the bale onto a hungry horse to feed it";
+            return null;
+        }
 
-            // Written on the ground, behind the horses
-            int w = Raylib.MeasureText(hint, 20);
-            int x = (int)(f.X + (f.Width - w) / 2);
-            int y = (int)(f.Y + f.Height / 2 - 10);
-            Raylib.DrawText(hint, x, y, 20, new Color(190, 190, 180, 255));
+        /// <summary> Pops a hint up as a toast once its situation has lasted a moment. Each hint only shows once. </summary>
+        private void UpdateHint(GameState s, float deltaTime)
+        {
+            string? hint = CurrentHint(s);
+            if (hint == null || hintsShown.Contains(hint))
+            {
+                pendingHint = null;
+                return;
+            }
+            if (hint != pendingHint)
+            {
+                pendingHint = hint;
+                pendingHintTimer = 0;
+            }
+            pendingHintTimer += deltaTime;
+            if (pendingHintTimer >= HintDelaySeconds)
+            {
+                Toast.Show(hint, Toast.Info);
+                hintsShown.Add(hint);
+                pendingHint = null;
+            }
         }
 
         private void DrawStrip(GameState s)
@@ -242,10 +276,10 @@ namespace HorseClicker
             Rectangle pic = new(bale.X + bale.Width * (1 - squish) / 2, bale.Y + 4 + bale.Height * (1 - squish), bale.Width * squish, (bale.Height - 18) * squish);
             if (hover) Raylib.DrawRectangleRec(bale, UI.Hover);
             UI.PictureFit(Art.Hay, pic, Art.HayInk);
-            UI.TextCentered($"+{s.HayPerClick}", (int)(bale.X + bale.Width / 2), (int)(bale.Y + bale.Height - 12), 10, UI.Muted);
+            UI.TextCentered($"+{s.HayPerClick}", (int)(bale.X + bale.Width / 2), (int)(bale.Y + bale.Height - 12), UI.SmallText, UI.Muted);
 
             // Stablehands (stick figures like the mockup)
-            Raylib.DrawText("Hands", x + 18, 104, 10, UI.Muted);
+            int mid = x + StripWidth / 2;
             for (int i = 0; i < s.Stablehands.Count; i++)
             {
                 Vector2 p = StablehandPosition(i);
@@ -255,8 +289,8 @@ namespace HorseClicker
             if (s.Stablehands.Count == 0)
             {
                 UI.StickFigure((int)StablehandPosition(0).X, (int)StablehandPosition(0).Y, false, new Color(210, 210, 210, 255));
-                UI.TextCentered("hire in", x + StripWidth / 2, 214, 10, UI.Muted);
-                UI.TextCentered("Hands tab", x + StripWidth / 2, 226, 10, UI.Muted);
+                UI.TextCentered("hire in", mid, 213, UI.SmallText, UI.Muted);
+                UI.TextCentered("Hands tab", mid, 227, UI.SmallText, UI.Muted);
             }
         }
 
@@ -282,7 +316,7 @@ namespace HorseClicker
             x += 50;
 
             if (s.HayPerSecond > 0)
-                Raylib.DrawText($"(+{s.HayPerSecond:0.##}/s)", x, y + 17, 10, UI.Muted);
+                Raylib.DrawText($"(+{s.HayPerSecond:0.##}/s)", x, y + 17, UI.SmallText, UI.Muted);
 
             // $$$
             string money = $"$$$: {s.Money}";
