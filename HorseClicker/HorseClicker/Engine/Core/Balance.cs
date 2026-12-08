@@ -101,16 +101,11 @@
         public static readonly int[] PenCapacity = { 3, 5, 8, 12, 16, 25 };
         public static readonly long[] PenUpgradeCost = { 0, 150, 600, 2000, 6000, 18000 }; // cost to reach that level
 
-        public static readonly int[] HayCapacity = { 25, 60, 150, 400, 1000 };
-        public static readonly long[] HayCapUpgradeCost = { 0, 60, 250, 900, 3000 };
+        // Hay storage has no limit (there used to be a barn that capped it)
 
         // Pitchfork = how much hay one click on the bale gives you
         public static readonly int[] HayPerClick = { 1, 2, 3, 5, 8 };
         public static readonly long[] PitchforkCost = { 0, 40, 200, 800, 2500 };
-
-        // (GDD 5.4) Buying hay at the farmer's market
-        public const int HayBundleSize = 10;
-        public const long HayBundleCost = 12;
 
         // ---------------------------------------------------------------- stablehands (GDD 5.3)
         public const int MaxStablehands = 6;

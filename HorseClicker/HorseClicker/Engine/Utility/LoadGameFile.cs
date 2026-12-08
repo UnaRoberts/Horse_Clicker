@@ -38,7 +38,7 @@ public static class LoadGameFile
                     case "money": s.Money = long.Parse(value, inv); break;
                     case "hayNumOwned": s.Hay = double.Parse(value, inv); break;
                     case "penLevel": s.PenLevel = ClampLevel(value, Balance.PenCapacity.Length); break;
-                    case "hayCapLevel": s.HayCapLevel = ClampLevel(value, Balance.HayCapacity.Length); break;
+                    // "hayCapLevel" from older saves is ignored: the barn limit is gone
                     case "pitchforkLevel": s.PitchforkLevel = ClampLevel(value, Balance.HayPerClick.Length); break;
                     case "stableHandNumOwned": handCount = Math.Clamp(int.Parse(value, inv), 0, Balance.MaxStablehands); break;
                     case "stableHandTier": s.StablehandTier = ClampLevel(value, Balance.StablehandTierNames.Length); break;
@@ -70,7 +70,7 @@ public static class LoadGameFile
 
             for (int i = 0; i < handCount; i++) s.Stablehands.Add(new StableHand());
 
-            // Idle progress while the game was closed (capped by barn size anyway)
+            // Idle progress while the game was closed (counts at most 24 hours away)
             if (applyOfflineProgress && lastSaved > 0 && s.Stablehands.Count > 0)
             {
                 double secondsAway = Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastSaved, 0, 60 * 60 * 24);

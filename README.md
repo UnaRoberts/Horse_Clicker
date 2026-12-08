@@ -60,7 +60,7 @@ flowchart LR
    Horses grow Small → Medium (5 fitness) → Large (15 fitness). Max fitness is 40.
    After eating, a horse has to wait (Small 15s, Medium 10s, Large 5s).
 4. **Race**: pick a horse and a league. Win money by place. Your horse then rests (30s for 1st … 10s for 5th).
-5. **Upgrade**: bigger pen (↑ next to *Horses*), bigger barn (↑ next to *Hay*), a better pitchfork (*Farm* tab),
+5. **Upgrade**: bigger pen (↑ next to *Horses*), a better pitchfork (*Farm* tab),
    and **stablehands** (*Hands* tab) who gather hay and feed horses for you, even while you're racing.
 6. **Battle**: send a team to attack a rival ranch. Win for LOTS of money and conquer the territory.
    Each territory needs a different team size: 1–5, 1–5, **5–8**, **10–12**, and **15+** for the last one.
@@ -95,8 +95,9 @@ flowchart LR
 flowchart LR
     P[Pick a rested horse] --> L[Pick a league<br/>Paddock / County / Grand]
     L --> S[START RACE!<br/>pay entry fee]
-    S --> C[3, 2, 1, GO!]
+    S --> C[3, 2, 1, GO!<br/>1.5 seconds]
     C --> R[5 horses race<br/>speed = mph ± wobble]
+    R -- "Skip >> (after your first race)" --> Res
     R --> Res[Results<br/>prize by place]
     Res --> Rest[Your horse rests<br/>10-30s]
 ```
@@ -135,7 +136,7 @@ flowchart LR
 │ $1240  │                                  │        │ Your horses (3/5)    │
 │ Dead 1 │                                  │        │  Buttercup  [Sell]   │
 │ Save   ├──────────────────────────────────┤        │  Comet      [Sell]   │
-│ Menu   │ Horses: 3/5 ^   Hay: 37/60 ^ $$$ │        │                      │
+│ Menu   │ Horses: 3/5 ^   Hay: 37      $$$ │        │                      │
 └────────┴──────────────────────────────────┴────────┴──────────────────────┘
 ```
 
@@ -145,7 +146,7 @@ flowchart LR
 | Feed a horse | Drag from the hay bale and drop on a horse |
 | Pet a horse | Click it (<3) |
 | See a horse's stats | Hover it |
-| Upgrade pen / barn | Click the ↑ arrows in the bottom bar (hover for the price) |
+| Upgrade the pen | Click the ↑ arrow in the bottom bar (hover for the price) |
 | Sell a horse | *Horses* tab → **Sell**, then click again to confirm |
 | Scroll lists | Mouse wheel |
 | Save now | **Save** (bottom left) – it also autosaves |

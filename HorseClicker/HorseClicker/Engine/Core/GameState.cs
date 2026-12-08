@@ -18,7 +18,6 @@
         public double Hay = Balance.StartingHay;
 
         public int PenLevel;        // index into Balance.PenCapacity
-        public int HayCapLevel;     // index into Balance.HayCapacity
         public int PitchforkLevel;  // index into Balance.HayPerClick
         public int StablehandTier;  // index into Balance.StablehandTierNames
 
@@ -39,7 +38,6 @@
 
         // ------------------------------------------------------------ handy numbers
         public int PenCapacity => Balance.PenCapacity[PenLevel];
-        public int HayCapacity => Balance.HayCapacity[HayCapLevel];
         public int HayPerClick => Balance.HayPerClick[PitchforkLevel];
         public bool PenFull => Horses.Count >= PenCapacity;
         public bool HasWon => TerritoriesConquered >= Balance.Territories.Length;
@@ -101,12 +99,12 @@
             TotalEarned += amount;
         }
 
-        /// <summary> Adds hay up to the storage limit. Returns how much actually fit. </summary>
+        /// <summary> Adds hay (there's no storage limit). Returns how much was added. </summary>
         public double AddHay(double amount)
         {
-            double before = Hay;
-            Hay = Math.Min(HayCapacity, Hay + amount);
-            return Hay - before;
+            if (amount <= 0) return 0;
+            Hay += amount;
+            return amount;
         }
 
         /// <summary> Player feeds a horse by dragging hay onto it. </summary>
@@ -170,7 +168,6 @@
         }
 
         public long NextPenCost => PenLevel + 1 < Balance.PenCapacity.Length ? Balance.PenUpgradeCost[PenLevel + 1] : -1;
-        public long NextHayCapCost => HayCapLevel + 1 < Balance.HayCapacity.Length ? Balance.HayCapUpgradeCost[HayCapLevel + 1] : -1;
         public long NextPitchforkCost => PitchforkLevel + 1 < Balance.HayPerClick.Length ? Balance.PitchforkCost[PitchforkLevel + 1] : -1;
         public long NextTierCost => StablehandTier + 1 < Balance.StablehandTierNames.Length ? Balance.StablehandTierCost[StablehandTier + 1] : -1;
         public long NextStablehandCost => Stablehands.Count < Balance.MaxStablehands ? Balance.StablehandHireCost(Stablehands.Count) : -1;
@@ -180,13 +177,6 @@
             if (NextPenCost < 0 || !TrySpend(NextPenCost)) return;
             PenLevel++;
             Toast.Show($"Bigger pen! Room for {PenCapacity} horses.", Toast.Good);
-        }
-
-        public void UpgradeHayStorage()
-        {
-            if (NextHayCapCost < 0 || !TrySpend(NextHayCapCost)) return;
-            HayCapLevel++;
-            Toast.Show($"Bigger barn! Holds {HayCapacity} hay.", Toast.Good);
         }
 
         public void UpgradePitchfork()
@@ -208,17 +198,6 @@
             if (NextTierCost < 0 || !TrySpend(NextTierCost)) return;
             StablehandTier++;
             Toast.Show($"Your stablehands are now {Balance.StablehandTierNames[StablehandTier]}!", Toast.Good);
-        }
-
-        public void BuyHayBundle()
-        {
-            if (Hay + 1 > HayCapacity)
-            {
-                Toast.Show("Your barn is full of hay!", Toast.Bad);
-                return;
-            }
-            if (!TrySpend(Balance.HayBundleCost)) return;
-            AddHay(Balance.HayBundleSize);
         }
     }
 }

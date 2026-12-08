@@ -37,7 +37,6 @@ public static class SaveButton
             sb.AppendLine($"money: {s.Money}");
             sb.AppendLine($"hayNumOwned: {s.Hay.ToString("0.###", inv)}");
             sb.AppendLine($"penLevel: {s.PenLevel}");
-            sb.AppendLine($"hayCapLevel: {s.HayCapLevel}");
             sb.AppendLine($"pitchforkLevel: {s.PitchforkLevel}");
             sb.AppendLine($"stableHandNumOwned: {s.Stablehands.Count}");
             sb.AppendLine($"stableHandTier: {s.StablehandTier}");

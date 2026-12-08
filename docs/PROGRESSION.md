@@ -21,7 +21,7 @@ flowchart LR
     B --> C[Click hay bale<br/>drag hay onto horse]
     C --> D[Horse grows<br/>Small → Medium → Large]
     D --> E[Paddock Derby<br/>free entry]
-    E --> F[Buy upgrades<br/>pen, barn, pitchfork]
+    E --> F[Buy upgrades<br/>pen, pitchfork]
     F --> G[Hire stablehands<br/>automation]
     G --> H[County Cup<br/>$40 entry]
     H --> I[More horses<br/>Unicorn $250, Pegasus $600]
@@ -80,9 +80,8 @@ flowchart LR
     subgraph OUT[Money out]
         BH[Buying horses]
         EF[Race entry fees]
-        UP[Pen / barn / pitchfork]
+        UP[Pen / pitchfork]
         ST[Stablehands + training]
-        BY[Buying hay<br/>10 for $12]
     end
     R --> W((Wallet))
     BW --> W
@@ -92,7 +91,6 @@ flowchart LR
     W --> EF
     W --> UP
     W --> ST
-    W --> BY
 ```
 
 ---
@@ -141,14 +139,16 @@ Rest after racing (GDD 4.1): 1st 30s, 2nd 25s, 3rd 20s, 4th 15s, 5th 10s. More h
 
 ## 6. Upgrade ladders
 
-| Level | Pen (horses) | Cost | Barn (hay) | Cost | Pitchfork (hay/click) | Cost |
-|---|---|---|---|---|---|---|
-| 1 | 3 | start | 25 | start | 1 | start |
-| 2 | 5 | $150 | 60 | $60 | 2 | $40 |
-| 3 | 8 | $600 | 150 | $250 | 3 | $200 |
-| 4 | 12 | $2,000 | 400 | $900 | 5 | $800 |
-| 5 | 16 | $6,000 | 1,000 | $3,000 | 8 | $2,500 |
-| 6 | 25 | $18,000 | — | — | — | — |
+| Level | Pen (horses) | Cost | Pitchfork (hay/click) | Cost |
+|---|---|---|---|---|
+| 1 | 3 | start | 1 | start |
+| 2 | 5 | $150 | 2 | $40 |
+| 3 | 8 | $600 | 3 | $200 |
+| 4 | 12 | $2,000 | 5 | $800 |
+| 5 | 16 | $6,000 | 8 | $2,500 |
+| 6 | 25 | $18,000 | — | — |
+
+Hay storage has **no limit** (the barn upgrade was removed).
 
 **Stablehands** (max 6). Each hire costs 75 × 1.7ⁿ: $75, $127, $216, $368, $626, $1,064.
 
@@ -159,7 +159,7 @@ Rest after racing (GDD 4.1): 1st 30s, 2nd 25s, 3rd 20s, 4th 15s, 5th 10s. More h
 | Expert | $1,200 | 1 | 0.75s |
 | Master | $4,000 | 2 | 0.3s |
 
-Stablehands also gather hay while the game is closed (up to 24h, capped by barn size).
+Stablehands also gather hay while the game is closed (counts up to 24h away; there's no storage limit).
 
 ---
 

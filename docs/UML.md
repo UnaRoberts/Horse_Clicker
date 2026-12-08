@@ -64,7 +64,6 @@ classDiagram
         +Money : long
         +Hay : double
         +PenLevel : int
-        +HayCapLevel : int
         +PitchforkLevel : int
         +StablehandTier : int
         +TerritoriesConquered : int
@@ -81,11 +80,9 @@ classDiagram
         +SellHorse(horse)
         +AdoptStray()
         +UpgradePen()
-        +UpgradeHayStorage()
         +UpgradePitchfork()
         +HireStablehand()
         +UpgradeStablehandTier()
-        +BuyHayBundle()
         +StablehandFed : event
     }
     class Balance {
@@ -97,7 +94,6 @@ classDiagram
         +FeedCooldown(size)$ float
         +BaseSpeedMph(size)$ float
         +PenCapacity$ : int[]
-        +HayCapacity$ : int[]
         +Leagues$ : League[]
         +Territories$ : Territory[]
     }
@@ -480,7 +476,9 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> Choosing
     Choosing --> Countdown : START RACE! - (horse rested, entry fee paid)
-    Countdown --> Running : 3, 2, 1, GO!
+    Countdown --> Running : 3, 2, 1, GO! (1.5s)
+    Countdown --> Results : Skip (after your first race)
+    Running --> Results : Skip (after your first race) - (race simulated instantly)
     Running --> Results : your horse crosses the line - (+1.2s, stragglers placed)
     Results --> Choosing : Pick another
     Results --> [*] : Back home

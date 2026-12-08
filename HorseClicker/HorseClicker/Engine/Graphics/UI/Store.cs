@@ -205,23 +205,10 @@ namespace HorseClicker
                 s.UpgradePitchfork();
             y += 58;
 
-            long barn = s.NextHayCapCost;
-            if (UI.Button(new Rectangle(x, y, w, 50), $"Barn (holds {s.HayCapacity})", barn >= 0 && s.Money >= barn, 20,
-                    barn >= 0 ? $"${barn} -> holds {Balance.HayCapacity[s.HayCapLevel + 1]}" : "Biggest barn around"))
-                s.UpgradeHayStorage();
-            y += 58;
-
             long pen = s.NextPenCost;
             if (UI.Button(new Rectangle(x, y, w, 50), $"Pen (fits {s.PenCapacity})", pen >= 0 && s.Money >= pen, 20,
                     pen >= 0 ? $"${pen} -> fits {Balance.PenCapacity[s.PenLevel + 1]} horses" : "Biggest pen around"))
                 s.UpgradePen();
-            y += 70;
-
-            Raylib.DrawText("Farmer's market", x, y, 20, Color.Black);
-            y += 30;
-
-            if (UI.Button(new Rectangle(x, y, w, 50), $"Buy {Balance.HayBundleSize} hay", s.Money >= Balance.HayBundleCost, 20, $"${Balance.HayBundleCost}"))
-                s.BuyHayBundle();
         }
 
         private static void Wrap(string text, int x, int y, int maxWidth)

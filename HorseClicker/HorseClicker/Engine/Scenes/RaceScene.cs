@@ -12,12 +12,15 @@ namespace HorseClicker
         private enum Phase { Choosing, Countdown, Running, Results }
 
         private const int LaneCount = 5;
+        private const float CountdownSeconds = 1.5f; // "3, 2, 1" before the start (0.5s each)
+        private const float GoShowSeconds = 0.5f;    // "GO!" stays up this long after the start
         private const float StartX = Sidebar.Width + 70; // where horses line up
 
         private Phase phase = Phase.Choosing;
         private Horse? chosenHorse;
         private int chosenLeague;
         private float countdown;
+        private float raceTime;     // seconds since GO!
         private float afterFinishTimer;
         private float pickScroll;
 
@@ -87,7 +90,8 @@ namespace HorseClicker
             }
 
             s.RacesRun++;
-            countdown = 3f;
+            countdown = CountdownSeconds;
+            raceTime = 0;
             phase = Phase.Countdown;
         }
 
@@ -118,6 +122,7 @@ namespace HorseClicker
                     break;
 
                 case Phase.Running:
+                    raceTime += deltaTime;
                     base.Update(deltaTime);
                     foreach (RaceHorse r in racers)
                     {
@@ -175,14 +180,37 @@ namespace HorseClicker
             League league = Balance.Leagues[chosenLeague];
             UI.TextCentered(league.Name, Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2, 12, 20, Color.Black);
 
+            int centerX = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
+            float step = CountdownSeconds / 3f;
             if (phase == Phase.Countdown)
             {
-                string n = countdown > 2 ? "3" : countdown > 1 ? "2" : countdown > 0.15f ? "1" : "GO!";
-                int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
-                UI.TextCentered(n, cx, Game.ScreenHeight / 2 - 40, 80, Color.Black);
+                string n = countdown > 2 * step ? "3" : countdown > step ? "2" : "1";
+                UI.TextCentered(n, centerX, Game.ScreenHeight / 2 - 40, 80, Color.Black);
+            }
+            else if (phase == Phase.Running && raceTime < GoShowSeconds)
+            {
+                UI.TextCentered("GO!", centerX, Game.ScreenHeight / 2 - 40, 80, Color.Black);
             }
 
+            // After your first race you can skip straight to the results
+            bool racing = phase == Phase.Countdown || phase == Phase.Running;
+            if (racing && GameState.Current.RacesRun > 1 &&
+                UI.Button(new Rectangle(Game.ScreenWidth - 150, 8, 136, 34), "Skip >>", true, 20))
+                SkipToEnd();
+
             if (phase == Phase.Results) DrawResults();
+        }
+
+        /// <summary>
+        /// Runs the rest of the race instantly, in the same small steps as watching it,
+        /// so skipping gives exactly the kind of result you'd have seen.
+        /// </summary>
+        private void SkipToEnd()
+        {
+            if (phase == Phase.Countdown) phase = Phase.Running;
+            const float step = 1f / 60f;
+            for (int i = 0; i < 20000 && phase == Phase.Running; i++) // 20000 steps = 5+ minutes of race, never reached
+                Update(step);
         }
 
         private void DrawTrack()

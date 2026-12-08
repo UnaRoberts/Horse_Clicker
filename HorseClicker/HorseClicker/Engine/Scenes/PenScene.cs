@@ -129,10 +129,7 @@ namespace HorseClicker
         {
             double got = s.AddHay(s.HayPerClick);
             baleSquish = 1f;
-            if (got <= 0)
-                Toast.Show("Your barn is full! Upgrade it with the arrow below.", Toast.Bad);
-            else
-                FloatingText.Spawn($"+{(int)Math.Round(got)}", Input.MousePosition - new Vector2(0, 20), Art.HayInk, 20);
+            FloatingText.Spawn($"+{(int)Math.Round(got)}", Input.MousePosition - new Vector2(0, 20), Art.HayInk, 20);
         }
 
         private static Horse? HorseUnderMouse(GameState s, float slack = 0)
@@ -307,13 +304,10 @@ namespace HorseClicker
                 s.UpgradePen();
             x += 60;
 
-            // Hay: 20/25 ^
-            string hay = $"Hay: {(int)s.Hay}/{s.HayCapacity}";
+            // Hay: 20 (no limit)
+            string hay = $"Hay: {(int)s.Hay}";
             Raylib.DrawText(hay, x, y + 12, 20, Color.Black);
-            x += Raylib.MeasureText(hay, 20) + 8;
-            if (UpgradeArrow(new Rectangle(x, y + 4, 34, 36), s.NextHayCapCost, $"Bigger barn: holds {NextOrMax(Balance.HayCapacity, s.HayCapLevel)} hay"))
-                s.UpgradeHayStorage();
-            x += 50;
+            x += Raylib.MeasureText(hay, 20) + 12;
 
             if (s.HayPerSecond > 0)
                 Raylib.DrawText($"(+{s.HayPerSecond:0.##}/s)", x, y + 17, UI.SmallText, UI.Muted);

@@ -23,7 +23,6 @@ erDiagram
     GAMESTATE ||--o{ HORSE : owns
     GAMESTATE ||--o{ STABLEHAND : employs
     GAMESTATE }o--|| PEN_LEVEL : "PenLevel indexes"
-    GAMESTATE }o--|| BARN_LEVEL : "HayCapLevel indexes"
     GAMESTATE }o--|| PITCHFORK_LEVEL : "PitchforkLevel indexes"
     GAMESTATE }o--|| STABLEHAND_TIER : "StablehandTier indexes"
     GAMESTATE }o--o{ TERRITORY : "TerritoriesConquered counts"
@@ -37,7 +36,6 @@ erDiagram
         long money
         double hay
         int penLevel "0-4"
-        int hayCapLevel "0-4"
         int pitchforkLevel "0-4"
         int stablehandTier "0-3"
         int territoriesConquered "0-5"
@@ -69,11 +67,6 @@ erDiagram
         float baseMph
     }
     PEN_LEVEL {
-        int level PK
-        int capacity
-        long cost
-    }
-    BARN_LEVEL {
         int level PK
         int capacity
         long cost
@@ -136,7 +129,6 @@ ranchName: Sparkle Ranch
 money: 1240
 hayNumOwned: 37.25
 penLevel: 1
-hayCapLevel: 1
 pitchforkLevel: 1
 stableHandNumOwned: 2
 stableHandTier: 0
@@ -162,9 +154,9 @@ horse: Comet|Pegasus|Medium|7
 | `playerName` | string | any | `unknown` | Not used yet |
 | `ranchName` | string | 1–20 chars, no `\|` | typed on New Game | Shown on the save slots. Old saves without it show as "Ranch N" (N = slot) |
 | `money` | long | ≥ 0 | 60 | Dollars in the wallet |
-| `hayNumOwned` | double | 0 … barn capacity | 10 | Hay. Fractional because stablehands gather fractions per frame |
+| `hayNumOwned` | double | ≥ 0 (no limit) | 10 | Hay. Fractional because stablehands gather fractions per frame |
 | `penLevel` | int | 0–5 | 0 | Index into `Balance.PenCapacity` (3/5/8/12/16/25) |
-| `hayCapLevel` | int | 0–4 | 0 | Index into `Balance.HayCapacity` (25/60/150/400/1000) |
+| `hayCapLevel` | int | (ignored) | – | Old saves only: the barn limit was removed, so this is skipped when loading |
 | `pitchforkLevel` | int | 0–4 | 0 | Index into `Balance.HayPerClick` (1/2/3/5/8) |
 | `stableHandNumOwned` | int | 0–6 | 0 | How many `StableHand` objects to create |
 | `stableHandTier` | int | 0–3 | 0 | Rookie / Seasoned / Expert / Master |
@@ -234,7 +226,7 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 |---|---|
 | Start | `StartingMoney`, `StartingHay` |
 | Horses | `HorsePrice()`, `Health()`, `Power()`, `FeedCooldown()`, `BaseSpeedMph()`, `TypeSpeedBonusMph()`, `MphPerFitness`, `FitnessForMedium`, `FitnessForLarge`, `MaxFitness`, `SpriteWidth()`, `SellBackFraction`, `FitnessBonusHp()` |
-| Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayCapacity[]`, `HayCapUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]`, `HayBundleSize`, `HayBundleCost` |
+| Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
 | Races | `PixelsPerMph`, `RaceRestSeconds[]`, `Leagues[]` (`League` records) |
 | Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
@@ -282,7 +274,7 @@ flowchart TD
     Bad -- yes --> New
     Bad -- no --> Clamp[Clamp levels to valid ranges<br/>build Horses + StableHands]
     Clamp --> Offline{Has stablehands<br/>and lastSaved?}
-    Offline -- yes --> Hay["Add hay for time away<br/>(max 24h, capped by barn)"]
+    Offline -- yes --> Hay["Add hay for time away<br/>(max 24h, no storage limit)"]
     Offline -- no --> Play
     Hay --> Play([Play])
     New --> Play
