@@ -217,33 +217,5 @@
             if (!TrySpend(Balance.HayBundleCost)) return;
             AddHay(Balance.HayBundleSize);
         }
-
-        public void SellHay(int amount)
-        {
-            amount = Math.Min(amount, (int)Hay);
-            long money = amount * Balance.HaySellPrice;
-            if (amount <= 0)
-            {
-                Toast.Show("No hay to sell.", Toast.Bad);
-                return;
-            }
-            Hay -= amount;
-            Earn(money);
-            FloatingText.Spawn($"+${money}", Input.MousePosition, UI.MoneyGreen);
-        }
-
-        public void SellAllHay()
-        {
-            int amount = (int)Hay;
-            long money = amount * Balance.HaySellPrice;
-            if (money <= 0)
-            {
-                Toast.Show("Not enough hay to sell.", Toast.Bad);
-                return;
-            }
-            Hay -= amount;
-            Earn(money);
-            Toast.Show($"The farmer paid ${money} for {amount} hay.", Toast.Good);
-        }
     }
 }

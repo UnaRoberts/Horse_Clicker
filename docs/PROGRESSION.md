@@ -75,7 +75,6 @@ flowchart LR
         R[Race prizes]
         BW[Battle rewards]
         CS[Selling corpses<br/>$3 / $6 / $12]
-        SH[Selling hay<br/>$1 each]
         SL[Selling horses<br/>half price + $2/fitness]
     end
     subgraph OUT[Money out]
@@ -88,7 +87,6 @@ flowchart LR
     R --> W((Wallet))
     BW --> W
     CS --> W
-    SH --> W
     SL --> W
     W --> BH
     W --> EF

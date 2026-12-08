@@ -222,15 +222,6 @@ namespace HorseClicker
 
             if (UI.Button(new Rectangle(x, y, w, 50), $"Buy {Balance.HayBundleSize} hay", s.Money >= Balance.HayBundleCost, 20, $"${Balance.HayBundleCost}"))
                 s.BuyHayBundle();
-            y += 58;
-
-            // Sell 1 | Sell all
-            int half = (w - 8) / 2;
-            if (UI.Button(new Rectangle(x, y, half, 50), "Sell 1 hay", s.Hay >= 1, 20, $"+${Balance.HaySellPrice}"))
-                s.SellHay(1);
-            long value = (int)s.Hay * Balance.HaySellPrice;
-            if (UI.Button(new Rectangle(x + half + 8, y, w - half - 8, 50), "Sell all", value > 0, 20, $"+${value}"))
-                s.SellAllHay();
         }
 
         private static void Wrap(string text, int x, int y, int maxWidth)

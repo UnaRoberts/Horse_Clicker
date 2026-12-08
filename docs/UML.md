@@ -84,7 +84,6 @@ classDiagram
         +HireStablehand()
         +UpgradeStablehandTier()
         +BuyHayBundle()
-        +SellAllHay()
         +StablehandFed : event
     }
     class Balance {

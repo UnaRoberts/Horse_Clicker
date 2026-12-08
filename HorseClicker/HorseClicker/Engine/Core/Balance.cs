@@ -108,10 +108,9 @@
         public static readonly int[] HayPerClick = { 1, 2, 3, 5, 8 };
         public static readonly long[] PitchforkCost = { 0, 40, 200, 800, 2500 };
 
-        // (GDD 5.4) Buying / selling hay at the farmer's market
+        // (GDD 5.4) Buying hay at the farmer's market
         public const int HayBundleSize = 10;
         public const long HayBundleCost = 12;
-        public const long HaySellPrice = 1; // $ per hay
 
         // ---------------------------------------------------------------- stablehands (GDD 5.3)
         public const int MaxStablehands = 6;
