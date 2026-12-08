@@ -31,10 +31,12 @@ classDiagram
         -sidebar : Sidebar
         -autosaveTimer : float
         -showVictory : bool
+        -victoryDelay : float
         +Update()
         +Draw()
         +Shutdown()
         -StartPlaying(state)
+        -StartNewGame()
         -ReturnToTitle()
         -DrawVictory()
     }

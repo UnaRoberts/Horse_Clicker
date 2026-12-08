@@ -22,6 +22,8 @@ namespace HorseClicker
         private float autosaveTimer = AutosaveSeconds;
         private const float AutosaveSeconds = 20f;
         private bool showVictory;
+        private float victoryDelay;                 // counts up after the winning battle
+        private const float VictoryDelaySeconds = 2f; // let the "conquered" banner show first
 
         public Game()
         {
@@ -49,6 +51,7 @@ namespace HorseClicker
             scenes.ChangeScene(SceneId.Pen);
 
             showVictory = false;
+            victoryDelay = 0;
             autosaveTimer = AutosaveSeconds;
             onTitle = false;
         }
@@ -73,17 +76,23 @@ namespace HorseClicker
                     break;
 
                 case TitleScreen.Choice.NewGame:
-                    RestartGameButton.Restart(); // wipes the old save, makes a new GameState
-                    GameState.Current.RunNumber = RunHistory.StartNewRun();
-                    StartPlaying(GameState.Current);
-                    Toast.Show("Welcome to your ranch! Buy your first horse ->", Toast.Good);
-                    SaveButton.Save(GameState.Current);
+                    StartNewGame();
                     break;
 
                 case TitleScreen.Choice.Quit:
                     QuitRequested = true;
                     break;
             }
+        }
+
+        /// <summary> Wipes the old save and starts a brand-new ranch (title screen "New Game", or "Play again"). </summary>
+        private void StartNewGame()
+        {
+            RestartGameButton.Restart(); // wipes the old save, makes a new GameState
+            GameState.Current.RunNumber = RunHistory.StartNewRun();
+            StartPlaying(GameState.Current);
+            Toast.Show("Welcome to your ranch! Buy your first horse ->", Toast.Good);
+            SaveButton.Save(GameState.Current);
         }
 
         /// <summary> Sidebar "Menu" button: save and go back to the title screen. </summary>
@@ -114,8 +123,12 @@ namespace HorseClicker
             GameState state = GameState.Current;
             state.Tick(deltaTime);
 
-            if (state.HasWon && !state.HasSeenVictory)
-                showVictory = true;
+            // You won! Show the big pop-up a moment after the winning battle ends
+            if (state.HasWon && !state.HasSeenVictory && !showVictory)
+            {
+                victoryDelay += deltaTime;
+                if (victoryDelay >= VictoryDelaySeconds) showVictory = true;
+            }
 
             if (showVictory) return; // the pop-up blocks everything else
 
@@ -140,7 +153,7 @@ namespace HorseClicker
         public void Draw()
         {
             UI.BeginFrameCursor();
-            UI.Blocked = false; // pop-ups switch this on for themselves each frame
+            UI.Blocked = showVictory; // pop-ups switch this on for themselves each frame (the victory pop-up blocks the whole game)
 
             if (onTitle)
             {
@@ -187,8 +200,9 @@ namespace HorseClicker
 
             int cx = w / 2;
             int y = (int)box.Y + 24;
-            UI.TextCentered("YOU WIN!", cx, y, 40, Color.Black); y += 50;
-            UI.TextCentered("Every ranch in the land bows to your ponies.", cx, y, 20, Color.DarkGray); y += 36;
+            UI.TextCentered("YOU WON THE GAME!", cx, y, 40, UI.MoneyGreen); y += 50;
+            UI.TextCentered($"You conquered {Balance.Territories[^1].Name}!", cx, y, 20, Color.Black); y += 28;
+            UI.TextCentered("Every ranch in the land bows to your ponies.", cx, y, 20, Color.DarkGray); y += 32;
 
             UI.PictureFit(Art.Unicorn, new Rectangle(cx - 60, y, 120, 80), Art.UnicornInk); y += 88;
 
@@ -212,7 +226,15 @@ namespace HorseClicker
                 y += 24;
             }
 
-            if (UI.Button(new Rectangle(cx - 110, box.Y + box.Height - 56, 220, 40), "Keep playing"))
+            UI.Blocked = false; // this pop-up's own buttons must work
+            float by = box.Y + box.Height - 56;
+            if (UI.Button(new Rectangle(cx - 230, by, 220, 40), "Play again", true, 20))
+            {
+                // Your winning run is already saved in Stats; start a fresh ranch
+                StartNewGame();
+                return;
+            }
+            if (UI.Button(new Rectangle(cx + 10, by, 220, 40), "Keep playing", true, 20))
             {
                 s.HasSeenVictory = true;
                 showVictory = false;

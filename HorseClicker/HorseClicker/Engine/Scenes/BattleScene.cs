@@ -9,8 +9,7 @@ namespace HorseClicker
     /// The enemy brings your team size +/- 1 horses. Horses charge, bite each other
     /// (Power damage every second) until one side is gone.
     ///   Win  -> LOTS of money, and you conquer the territory.
-    ///   The FINAL territory only falls if you risk it all (send every horse you own);
-    ///   then the enemy brings up to 20 horses, and winning wins the whole game.
+    ///   Conquering the FINAL territory (The Glue Factory) wins the whole game.
     ///   Fallen horses are gone forever. Click the corpses to sell them for a little money.
     /// </summary>
     public class BattleScene : Scene
@@ -32,7 +31,6 @@ namespace HorseClicker
         private float noHitTimer;  // seconds since anyone landed a bite
         private float reachBoost;  // grows during a stalemate so the fight always ends
         private bool confirmAllIn; // the "Risk it all?" pop-up is showing
-        private bool allInBattle;  // this battle has every horse you own in it
         private bool wonGame;      // this battle won the whole game
         private bool lostWholeHerd;      // every horse you owned died in this battle
         private bool killedAllDismissed; // player closed the "YOU KILLED ALL YOUR HORSES" pop-up
@@ -79,13 +77,10 @@ namespace HorseClicker
             fighters.Clear();
 
             foughtTerritory = chosenTerritory;
-            allInBattle = team.Count == s.Horses.Count;
             wonGame = false;
 
-            // Enemy size: your team +/- 1. Risking it all in the final battle: up to 20!
-            int enemyCount = IsFinal(foughtTerritory) && allInBattle
-                ? Random.Shared.Next(team.Count, Math.Max(team.Count, Balance.AllInEnemyMax) + 1)
-                : Math.Max(1, team.Count + Random.Shared.Next(-1, 2));
+            // Enemy size: your team +/- 1
+            int enemyCount = Math.Max(1, team.Count + Random.Shared.Next(-1, 2));
 
             // Big battles: shrink everyone a bit so the field isn't a pile
             int total = team.Count + enemyCount;
@@ -310,8 +305,7 @@ namespace HorseClicker
             GameState s = GameState.Current;
             Territory t = Balance.Territories[foughtTerritory];
             won = playerWon;
-            // The final territory only counts if you risked it all
-            wasConquest = playerWon && foughtTerritory == s.TerritoriesConquered && (!IsFinal(foughtTerritory) || allInBattle);
+            wasConquest = playerWon && foughtTerritory == s.TerritoriesConquered;
 
             // Fallen horses leave the stable forever
             lost = 0;
@@ -379,7 +373,7 @@ namespace HorseClicker
             foreach (BattleHorse f in fighters.Where(f => f.Dead)) f.Draw();
             foreach (BattleHorse f in fighters.Where(f => !f.Dead).OrderBy(f => f.Position.Y)) f.Draw();
 
-            UI.Blocked = ShowKilledAllPopup; // the pop-up blocks the buttons underneath
+            UI.Blocked = UI.Blocked || ShowKilledAllPopup; // the pop-up blocks the buttons underneath
             if (phase == Phase.Aftermath) DrawAftermath(cx);
             if (ShowKilledAllPopup) DrawKilledAllPopup(cx);
 
@@ -396,9 +390,14 @@ namespace HorseClicker
             Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
 
             int y = (int)box.Y + 10;
-            UI.TextCentered(won ? (wonGame ? "YOU WON THE GAME!" : wasConquest ? "TERRITORY CONQUERED!" : "VICTORY!") : retreated ? "RETREAT!" : "DEFEAT...", cx, y, 30, won ? UI.MoneyGreen : Toast.Bad);
+            string headline = won
+                ? (wonGame ? $"{Balance.Territories[foughtTerritory].Name.ToUpper()} CONQUERED!" : wasConquest ? "TERRITORY CONQUERED!" : "VICTORY!")
+                : retreated ? "RETREAT!" : "DEFEAT...";
+            int headlineSize = Raylib.MeasureText(headline, 30) > box.Width - 20 ? 20 : 30; // shrink if it won't fit
+            UI.TextCentered(headline, cx, y + (30 - headlineSize) / 2, headlineSize, won ? UI.MoneyGreen : Toast.Bad);
             y += 36;
-            if (won) UI.TextCentered($"Reward: ${reward}", cx, y, 20, UI.MoneyGreen);
+            if (wonGame) UI.TextCentered($"You won the game!   Reward: ${reward}", cx, y, 20, UI.MoneyGreen);
+            else if (won) UI.TextCentered($"Reward: ${reward}", cx, y, 20, UI.MoneyGreen);
             else UI.TextCentered("The rival ranch keeps its land.", cx, y, 20, UI.Muted);
             y += 24;
             string losses = lost == 0 ? "All your horses made it home!" : lost == 1 ? "1 horse fell in battle. So sad." : $"{lost} horses fell in battle. So sad.";
@@ -406,9 +405,7 @@ namespace HorseClicker
                 losses += GameState.Current.NeedsRescue ? " Head Home: a stray pony needs a new owner." : " Head Home to buy a new horse.";
             UI.TextCentered(losses, cx, y, 10, Color.Black);
             y += 14;
-            if (won && !wasConquest && IsFinal(foughtTerritory) && !allInBattle)
-                UI.TextCentered("The Glue Factory only falls to a rider who risks it all (sends every horse).", cx, y, 10, Art.UnicornInk);
-            else if (fighters.Any(f => f.Dead && !f.Sold))
+            if (fighters.Any(f => f.Dead && !f.Sold))
                 UI.TextCentered("Click the fallen horses to sell them for a little money.", cx, y, 10, UI.Muted);
 
             long unsold = UnsoldCorpseValue;
@@ -432,7 +429,7 @@ namespace HorseClicker
         private void DrawChooser()
         {
             GameState s = GameState.Current;
-            UI.Blocked = confirmAllIn; // the "Risk it all?" pop-up blocks everything underneath
+            UI.Blocked = UI.Blocked || confirmAllIn; // the "Risk it all?" pop-up blocks everything underneath
             int left = Sidebar.Width + 20;
             int screenW = Game.ScreenWidth;
             int screenH = Game.ScreenHeight;
@@ -465,7 +462,7 @@ namespace HorseClicker
                 long pay = conquered ? (long)(t.Reward * Balance.SkirmishRewardFraction) : t.Reward;
                 Raylib.DrawText(locked ? "Conquer the one before it first" : $"Reward: ${pay}{(conquered ? " (skirmish)" : "")}", left + 10, y + 34, 10, locked ? UI.Muted : UI.MoneyGreen);
                 Raylib.DrawText(DescribeEnemies(t), left + 10, y + 50, 10, UI.Muted);
-                string teamText = IsFinal(i) ? $"Team: {t.TeamSizeText} - risk it all to win!" : $"Team: {t.TeamSizeText}";
+                string teamText = IsFinal(i) ? $"Team: {t.TeamSizeText} - conquer it to win the game!" : $"Team: {t.TeamSizeText}";
                 Raylib.DrawText(teamText, left + 10, y + 66, 10, IsFinal(i) && !locked ? Art.UnicornInk : c);
                 DrawEnemyPreview(t, new Rectangle(left + tw - 150, y + 30, 140, th - 36), locked);
             }
@@ -523,9 +520,7 @@ namespace HorseClicker
             int teamHp = team.Sum(h => h.MaxHealth), teamPow = team.Sum(h => h.Power);
             Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 10, 10, Color.Black);
             bool allIn = team.Count > 0 && team.Count == s.Horses.Count;
-            string enemyText = IsFinal(chosenTerritory) && allIn
-                ? $"Risking it all: the enemy brings up to {Balance.AllInEnemyMax} horses!"
-                : $"Enemy brings {Math.Max(1, team.Count - 1)}-{team.Count + 1} horses.";
+            string enemyText = $"Enemy brings {Math.Max(1, team.Count - 1)}-{team.Count + 1} horses.";
             Raylib.DrawText(enemyText, rx, listBottom + 24, 10, UI.Muted);
             Raylib.DrawText(allIn ? (s.Horses.Count == 1 ? "This is your ONLY horse! If it falls, it's gone forever." : "You're sending EVERY horse you own! Fallen horses are gone forever.")
                                   : "Horses that fall in battle are gone forever!", rx, listBottom + 38, 10, Toast.Bad);
@@ -615,8 +610,6 @@ namespace HorseClicker
             UI.TextCentered("If things go wrong, you could lose them all.", cx, y, 20, Color.Black); y += 36;
             UI.TextCentered("Leave one behind in the pen as a witness,", cx, y, 20, UI.Muted); y += 24;
             UI.TextCentered("and you can always keep playing.", cx, y, 20, UI.Muted); y += 30;
-            if (IsFinal(chosenTerritory))
-                UI.TextCentered($"But {t.Name} only falls to a rider who risks it all - and that wins the game!", cx, y, 10, Art.UnicornInk);
 
             float by = box.Y + box.Height - 66;
             bool canLeaveOne = team.Count - 1 >= t.MinTeam;

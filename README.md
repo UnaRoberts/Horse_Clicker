@@ -48,7 +48,7 @@ flowchart LR
     E --> F[Buy upgrades,<br/>more horses, stablehands]
     F --> B
     F --> G[Battle rival ranches<br/>LOTS of money... or death]
-    G --> H(["Risk it all at territory 5<br/>(send EVERY horse) = WIN"])
+    G --> H(["Conquer territory 5<br/>(The Glue Factory) = WIN"])
     G --> F
 ```
 
@@ -64,8 +64,9 @@ flowchart LR
    Each territory needs a different team size: 1–5, 1–5, **5–8**, **10–12**, and **15+** for the last one.
    Horses that fall are gone forever (so sad). Afterwards, click the fallen horses (or **Sell all horse corpses**) for a little money.
    If your whole herd died but you can afford a new horse, a pop-up offers you one right there.
-7. **Win the game:** the last territory (The Glue Factory) only falls if you **risk it all**, sending every horse you own.
-   The enemy then brings up to 20 horses. Sending everyone asks "Risk it all?" first: leave one behind as a witness
+7. **Win the game:** conquer the last territory, **The Glue Factory** (15+ horses). The battle banner says you conquered it,
+   then a **YOU WON THE GAME!** pop-up shows your time and stats, with **Play again** (a fresh ranch) or **Keep playing**.
+   Sending every horse you own into any battle asks "Risk it all?" first: leave one behind as a witness
    and you can always keep playing, but risk it all and you could lose everything.
 8. **Beat your time:** a clock (sidebar) runs from New Game until you win. Your fastest runs, and the horses that rode in them,
    are on the title screen under **Stats**.
@@ -106,10 +107,10 @@ flowchart LR
     Team --> All{Sending EVERY<br/>horse you own?}
     All -- yes --> Pop["'Risk it all?' pop-up<br/>risk it / leave one behind / go back"]
     All -- no --> F
-    Pop --> F[FIGHT!<br/>enemy = your team ± 1<br/>final + all-in: up to 20]
+    Pop --> F[FIGHT!<br/>enemy = your team ± 1]
     F --> Auto[Horses charge and bite<br/>Power damage every 1s]
     Auto --> End{Who's left?}
-    End -- you --> Win["Reward + territory<br/>(final + all-in = YOU WIN, time saved)"]
+    End -- you --> Win["Reward + territory<br/>(Glue Factory = YOU WIN, time saved)"]
     End -- them --> Lose[Defeat]
     Win --> Corpses["Click fallen horses ($3-12 each)<br/>or 'Sell all horse corpses'"]
     Lose --> Corpses

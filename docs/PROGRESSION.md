@@ -27,7 +27,7 @@ flowchart LR
     H --> I[More horses<br/>Unicorn $250, Pegasus $600]
     I --> J[Grand Stakes<br/>$150 entry]
     J --> K[Battles<br/>conquer territories 1→5]
-    K --> L(["YOU WIN!<br/>risk it all at territory 5"])
+    K --> L(["YOU WIN!<br/>conquer territory 5"])
     K -. horses die .-> I
     E -. money .-> F
 ```
@@ -39,7 +39,7 @@ Rough phases:
 | **1. Hobby farm** | 1–2 Small horses, clicking hay by hand | Paddock Derby ($5–40) | Grow a horse to Medium; save for a 2nd horse |
 | **2. Ranch** | 3–5 horses, first stablehands | Paddock Derby wins, County Cup | Large horses, Seasoned stablehands, pen level 2 |
 | **3. Stable empire** | 5–8 horses incl. Unicorns/Pegasus | County Cup + Grand Stakes ($100–900) | A team of 5 Large horses |
-| **4. Warlord** | Battling territory by territory (bigger teams each time) | Battle rewards ($300 → $15,000) | 15+ horses, then risk it all at The Glue Factory |
+| **4. Warlord** | Battling territory by territory (bigger teams each time) | Battle rewards ($300 → $15,000) | 15+ horses, then conquer The Glue Factory |
 
 ---
 
@@ -167,7 +167,7 @@ Stablehands also gather hay while the game is closed (up to 24h, capped by barn 
 
 GDD 3.3 said territory is how you win. You conquer the territories **in order**. Re-fighting one you already own is a "skirmish" and pays 25%. The enemy brings your team size ±1 horses (GDD 3.2).
 
-Each territory has a **team size** you must send (it lines up with the pen sizes 5 / 8 / 12 / 16). **The Glue Factory only falls if you risk it all**: you send every horse you own and the enemy brings up to **20** horses. Winning that battle **wins the game**, stops the clock, and saves the run (time + horses) to your Stats. Winning there *without* risking it all pays only the 25% skirmish reward.
+Each territory has a **team size** you must send (it lines up with the pen sizes 5 / 8 / 12 / 16). Conquering **The Glue Factory** (team of 15+) **wins the game**: the battle banner says you conquered it, the clock stops, the run (time + horses) is saved to your Stats, and a **YOU WON THE GAME!** pop-up offers **Play again** or **Keep playing**.
 
 ```mermaid
 flowchart LR
@@ -175,7 +175,7 @@ flowchart LR
     T2 --> T3["3. Crooked Creek Ranch<br/>$2,000<br/>Medium/Large, 50% magic"]
     T3 --> T4["4. Ironhoof Hills<br/>$5,000<br/>mostly Large, 70% magic"]
     T4 --> T5["5. The Glue Factory<br/>$15,000<br/>almost all Large, 95% magic"]
-    T5 -- "risk it all (every horse)" --> WIN([YOU WIN])
+    T5 -- "conquer it" --> WIN([YOU WIN])
 ```
 
 | # | Territory | Small : Medium : Large | Magic chance | Reward | Team size | Enemy brings |
@@ -184,7 +184,7 @@ flowchart LR
 | 2 | Thistle Hollow | 4 : 5 : 1 | 30% | $800 | 1–5 | your team ±1 |
 | 3 | Crooked Creek Ranch | 1 : 5 : 4 | 50% | $2,000 | 5–8 | your team ±1 |
 | 4 | Ironhoof Hills | 0 : 3 : 7 | 70% | $5,000 | 10–12 | your team ±1 |
-| 5 | The Glue Factory | 0 : 1 : 9 | 95% | $15,000 | 15+ (all to win) | all-in: your team → 20 |
+| 5 | The Glue Factory | 0 : 1 : 9 | 95% | $15,000 | 15+ | your team ±1 |
 
 Sending every horse you own (at any territory) shows a **"Risk it all?"** pop-up first: *Risk it all*, *Leave one behind* (keeps your weakest home as a witness so you can keep playing), or *Go back*.
 

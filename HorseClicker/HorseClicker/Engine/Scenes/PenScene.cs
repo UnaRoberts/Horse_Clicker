@@ -219,7 +219,6 @@ namespace HorseClicker
             if (s.Horses.Count == 0) hint = "Your pen is empty! Buy your first horse in the shop ->";
             else if (s.Hay < 1) hint = "Click the hay bale (top right) to gather hay";
             else if (s.Stablehands.Count == 0 && s.Horses.Any(h => h.IsHungry)) hint = "Drag hay from the bale onto a hungry horse to feed it";
-            else if (s.Horses.Any(h => h.IsRested && h.Size != HorseSize.Small)) hint = "Your horses are ready to race! Click Race on the left.";
             else return;
 
             // Written on the ground, behind the horses

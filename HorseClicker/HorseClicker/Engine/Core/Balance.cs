@@ -139,7 +139,6 @@
         // ---------------------------------------------------------------- battles (GDD 3)
         // Team sizes are per territory now (see MinTeam / MaxTeam in Territories below)
         public const int AllHorses = int.MaxValue;   // "no limit: send as many as you own"
-        public const int AllInEnemyMax = 20;         // final battle, risking it all: the enemy brings up to 20
         public const float BattleMoveSpeed = 90f;      // pixels per second
         public const float AttackInterval = 1.0f;      // seconds between hits
         public const float PegasusMoveBonus = 1.35f;   // Pegasus fly in faster
@@ -160,8 +159,7 @@
         // (GDD 3.3) Territory: conquer them all to win the game.
         // SizeWeights = chance of Small / Medium / Large enemies
         // MinTeam / MaxTeam = how many of your horses you must / may send
-        // The LAST territory can only be conquered by risking it all (sending every horse you own),
-        // and conquering it wins the game.
+        // Conquering the LAST territory (The Glue Factory) wins the game.
         public static readonly Territory[] Territories =
         {
             new("Mudflat Meadow",     Reward: 300,   SizeWeights: new[] { 8, 2, 0 }, MagicChance: 0.10f, MinTeam: 1,  MaxTeam: 5),

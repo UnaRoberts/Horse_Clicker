@@ -231,7 +231,7 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 | Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayCapacity[]`, `HayCapUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]`, `HayBundleSize`, `HayBundleCost` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
 | Races | `PixelsPerMph`, `RaceRestSeconds[]`, `Leagues[]` (`League` records) |
-| Battles | `AllHorses`, `AllInEnemyMax`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
+| Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
 
 ---
 
