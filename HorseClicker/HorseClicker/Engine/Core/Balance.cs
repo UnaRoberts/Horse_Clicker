@@ -87,6 +87,17 @@
         };
         public const float MphPerFitness = 0.1f; // 40 fitness = +4 mph
 
+        // Hay one feed costs (every feed is still +1 Fitness). Magic horses are hungrier,
+        // so hay (and the pitchfork / stablehands that gather it) keeps mattering as your herd grows.
+        // To max a horse (40 fitness): Earth 40 hay, Unicorn 80, Pegasus 120.
+        public static int HayPerFeed(HorseType t) => t switch
+        {
+            HorseType.Earth => 1,
+            HorseType.Unicorn => 2,
+            HorseType.Pegasus => 3,
+            _ => 1,
+        };
+
         // Size on screen (width in pixels) in the pen and in battle
         public static float SpriteWidth(HorseSize s) => s switch
         {
@@ -123,6 +134,13 @@
 
         // (GDD 4.1) rest time after a race, by finishing place (1st .. 5th)
         public static readonly float[] RaceRestSeconds = { 30f, 25f, 20f, 15f, 10f };
+
+        // Hay snack: dropping hay on a horse that's resting after a race takes RestSnackSeconds off its rest.
+        // It costs (seconds taken off) x HayPerFeed, so a full snack is 10 hay for Earth, 20 Unicorn, 30 Pegasus.
+        // Skipping a whole 30s rest = 30 / 60 / 90 hay: real clicks early on, cheap-ish once stablehands are Masters.
+        public const float RestSnackSeconds = 10f;
+        public static int RestSnackCost(HorseType t, float restLeft) =>
+            (int)MathF.Ceiling(MathF.Min(restLeft, RestSnackSeconds) * HayPerFeed(t));
 
         public static readonly League[] Leagues =
         {

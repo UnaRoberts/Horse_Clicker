@@ -56,10 +56,12 @@ flowchart LR
 
 1. **Home**: buy your first horse in the shop (right panel, *Horses* tab).
 2. **Click the hay bale** (top of the middle strip) to gather hay.
-3. **Drag hay from the bale onto a hungry horse** to feed it. Every hay = +1 Fitness.
+3. **Drag hay from the bale onto a hungry horse** to feed it. Every feed = +1 Fitness. Earth horses eat 1 hay per feed, Unicorns 2, Pegasi 3.
    Horses grow Small → Medium (5 fitness) → Large (15 fitness). Max fitness is 40.
    After eating, a horse has to wait (Small 15s, Medium 10s, Large 5s).
 4. **Race**: pick a horse and a league. Win money by place. Your horse then rests (30s for 1st … 10s for 5th).
+   **Hay snack:** drop hay on a resting horse (or press its snack button on the race screen) to take 10s off its rest.
+   A snack costs 10 hay for an Earth horse, 20 for a Unicorn, 30 for a Pegasus.
 5. **Upgrade**: bigger pen (↑ next to *Horses*), a better pitchfork (*Farm* tab),
    and **stablehands** (*Hands* tab) who gather hay and feed horses for you, even while you're racing.
 6. **Battle**: send a team to attack a rival ranch. Win for LOTS of money and conquer the territory.
@@ -86,7 +88,7 @@ flowchart LR
     Drop -- no --> Nothing[nothing happens]
     Drop -- yes --> Check{Hungry?<br/>Have hay?}
     Check -- no --> Msg[message pops up]
-    Check -- yes --> Fed["-1 hay, +1 fitness<br/>cooldown starts"]
+    Check -- yes --> Fed["-1/2/3 hay (Earth/Unicorn/Pegasus)<br/>+1 fitness, cooldown starts"]
 ```
 
 ### Racing
@@ -100,6 +102,7 @@ flowchart LR
     R -- "Skip >> (after your first race)" --> Res
     R --> Res[Results<br/>prize by place]
     Res --> Rest[Your horse rests<br/>10-30s]
+    Rest -- "hay snack: -10s<br/>(10 / 20 / 30 hay)" --> Rest
 ```
 
 ### Battling
@@ -226,7 +229,7 @@ flowchart TB
 
 | Idea | How it works |
 |---|---|
-| **One source of truth** | All progress lives in `GameState.Current`. Scenes only *show* it and call its methods (`TryFeed`, `TryBuyHorse`, `UpgradePen`, …). Scenes never change money or hay directly. |
+| **One source of truth** | All progress lives in `GameState.Current`. Scenes only *show* it and call its methods (`TryFeed`, `TrySnack`, `TryBuyHorse`, `UpgradePen`, …). Scenes never change money or hay directly. |
 | **Numbers live in one place** | Every price, stat and timer is in `Balance.cs`. Designers can rebalance without touching logic. |
 | **Idle = always ticking** | `Game.Update()` calls `GameState.Tick()` every frame on *every* screen. Cooldowns count down and stablehands keep working while you race or battle. |
 | **Scenes** | `SceneManager` holds Home/Race/Battle. Only the current one updates and draws. `OnEnter`/`OnExit` reset them; a scene can ask to switch by setting `RequestedScene`. |

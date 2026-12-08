@@ -189,7 +189,7 @@ horse: <Name>|<Type>|<Size>|<Fitness>
 | Name | string | any text without `\|` | `\|` is stripped when saving |
 | Type | enum `HorseType` | `Earth`, `Unicorn`, `Pegasus` | Decides colour, HP/Power table, speed bonus |
 | Size | enum `HorseSize` | `Small`, `Medium`, `Large` | Saved separately so a future "shrink" mechanic wouldn't break saves |
-| Fitness | int | 0–40 | +1 per hay eaten |
+| Fitness | int | 0–40 | +1 per feed. A feed costs `Balance.HayPerFeed(type)` hay: Earth 1, Unicorn 2, Pegasus 3 |
 
 Everything else about a horse is **worked out** from these four fields:
 
@@ -225,10 +225,10 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 | Group | Members |
 |---|---|
 | Start | `StartingMoney`, `StartingHay` |
-| Horses | `HorsePrice()`, `Health()`, `Power()`, `FeedCooldown()`, `BaseSpeedMph()`, `TypeSpeedBonusMph()`, `MphPerFitness`, `FitnessForMedium`, `FitnessForLarge`, `MaxFitness`, `SpriteWidth()`, `SellBackFraction`, `FitnessBonusHp()` |
+| Horses | `HorsePrice()`, `Health()`, `Power()`, `FeedCooldown()`, `HayPerFeed()`, `BaseSpeedMph()`, `TypeSpeedBonusMph()`, `MphPerFitness`, `FitnessForMedium`, `FitnessForLarge`, `MaxFitness`, `SpriteWidth()`, `SellBackFraction`, `FitnessBonusHp()` |
 | Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
-| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `Leagues[]` (`League` records) |
+| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `RestSnackSeconds`, `RestSnackCost()`, `Leagues[]` (`League` records) |
 | Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
 
 ---

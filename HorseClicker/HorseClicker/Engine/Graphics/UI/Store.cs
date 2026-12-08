@@ -63,9 +63,9 @@ namespace HorseClicker
         // ------------------------------------------------------------------ Horses
         private static readonly (HorseType Type, string Blurb)[] ForSale =
         {
-            (HorseType.Earth, "Steady and cheap"),
-            (HorseType.Unicorn, "Hits harder in battle"),
-            (HorseType.Pegasus, "Fastest + toughest"),
+            (HorseType.Earth, $"Cheap - eats {Balance.HayPerFeed(HorseType.Earth)} hay"),
+            (HorseType.Unicorn, $"Hits hard - eats {Balance.HayPerFeed(HorseType.Unicorn)} hay"),
+            (HorseType.Pegasus, $"Fast + tough - eats {Balance.HayPerFeed(HorseType.Pegasus)} hay"),
         };
 
         private void DrawHorsesTab(int x, int y)

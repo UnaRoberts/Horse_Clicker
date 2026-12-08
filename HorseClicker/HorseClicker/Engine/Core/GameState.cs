@@ -65,14 +65,15 @@
                 hand.WorkTimer -= deltaTime;
                 if (hand.WorkTimer > 0) continue;
 
-                Horse? hungry = Horses.FirstOrDefault(h => h.IsHungry);
-                if (hungry == null || Hay < 1)
+                // Feed the first hungry horse we have enough hay for (Unicorns eat 2, Pegasi 3)
+                Horse? hungry = Horses.FirstOrDefault(h => h.IsHungry && Hay >= h.HayPerFeed);
+                if (hungry == null)
                 {
                     hand.WorkTimer = 0.25f; // check again soon
                     continue;
                 }
 
-                Hay -= 1;
+                Hay -= hungry.HayPerFeed;
                 bool grew = hungry.Feed();
                 if (grew) Toast.Show($"{hungry.Name} grew to {hungry.Size}!", Toast.Good);
                 hand.WorkTimer = Balance.StablehandFeedDelay[StablehandTier];
@@ -110,11 +111,6 @@
         /// <summary> Player feeds a horse by dragging hay onto it. </summary>
         public bool TryFeed(Horse horse)
         {
-            if (Hay < 1)
-            {
-                Toast.Show("Out of hay! Click the hay bale to gather more.", Toast.Bad);
-                return false;
-            }
             if (horse.Fitness >= Balance.MaxFitness)
             {
                 Toast.Show($"{horse.Name} is already at max fitness!", Toast.Info);
@@ -125,10 +121,41 @@
                 Toast.Show($"{horse.Name} isn't hungry yet ({horse.FeedCooldown:0}s)", Toast.Info);
                 return false;
             }
+            int cost = horse.HayPerFeed;
+            if (Hay < cost)
+            {
+                Toast.Show(Hay < 1 ? "Out of hay! Click the hay bale to gather more."
+                                   : $"{horse.Name} eats {cost} hay per feed. Click the bale for more!", Toast.Bad);
+                return false;
+            }
 
-            Hay -= 1;
+            Hay -= cost;
             if (horse.Feed())
                 Toast.Show($"{horse.Name} grew to {horse.Size}!", Toast.Good);
+            return true;
+        }
+
+        /// <summary>
+        /// Hay snack for a horse resting after a race: takes up to Balance.RestSnackSeconds off its rest.
+        /// If it was hungry too, the snack also counts as a normal feed (+1 Fitness) at no extra cost.
+        /// Stablehands never do this: spending hay to race sooner is the player's call.
+        /// </summary>
+        public bool TrySnack(Horse horse)
+        {
+            if (horse.RestCooldown <= 0) return false;
+            int cost = Balance.RestSnackCost(horse.Type, horse.RestCooldown);
+            if (Hay < cost)
+            {
+                Toast.Show($"A snack for {horse.Name} costs {cost} hay. Click the bale for more!", Toast.Bad);
+                return false;
+            }
+
+            Hay -= cost;
+            horse.RestCooldown = MathF.Max(0, horse.RestCooldown - Balance.RestSnackSeconds);
+            if (horse.IsHungry && horse.Feed())
+                Toast.Show($"{horse.Name} grew to {horse.Size}!", Toast.Good);
+            if (horse.IsRested)
+                Toast.Show($"{horse.Name} is ready to race!", Toast.Good);
             return true;
         }
 

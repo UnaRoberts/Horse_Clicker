@@ -113,8 +113,17 @@ namespace HorseClicker
                 if (dragging)
                 {
                     Horse? target = HorseUnderMouse(s, slack: 15);
-                    if (target != null && s.TryFeed(target))
-                        FloatingText.Spawn("+1 fit", new Vector2(target.Position.X, target.Bounds.Y), Toast.Good, 20);
+                    if (target != null && target.RestCooldown > 0)
+                    {
+                        // Resting after a race: a hay snack shortens the rest
+                        int cost = Balance.RestSnackCost(target.Type, target.RestCooldown);
+                        if (s.TrySnack(target))
+                            FloatingText.Spawn($"-{Balance.RestSnackSeconds:0}s rest  -{cost} hay",
+                                new Vector2(target.Position.X, target.Bounds.Y), Toast.Good, 20);
+                    }
+                    else if (target != null && s.TryFeed(target))
+                        FloatingText.Spawn(target.HayPerFeed > 1 ? $"+1 fit  -{target.HayPerFeed} hay" : "+1 fit",
+                            new Vector2(target.Position.X, target.Bounds.Y), Toast.Good, 20);
                 }
                 else if (pressedOnBale && Input.IsOver(BaleArea))
                 {

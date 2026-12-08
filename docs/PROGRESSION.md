@@ -49,13 +49,14 @@ From GDD 1.2: feed → race → upgrade → battle → repeat.
 
 ```mermaid
 flowchart TB
-    Gather[Gather hay<br/>click bale / stablehands] --> Feed[Feed horses<br/>+1 Fitness each]
+    Gather[Gather hay<br/>click bale / stablehands] --> Feed[Feed horses<br/>+1 Fitness each<br/>Earth 1 / Unicorn 2 / Pegasus 3 hay]
     Feed --> Grow{Fitness 5 / 15?}
     Grow -- yes --> Bigger[Grows: faster,<br/>more HP & Power]
     Grow -- no --> Feed
     Bigger --> Race[Race<br/>money by place]
     Race --> Rest[Horse rests 10-30s]
     Rest --> Race
+    Gather -- "hay snack: -10s rest<br/>10 / 20 / 30 hay" --> Rest
     Race --> Shop[Spend money]
     Shop --> Gather
     Shop --> Battle[Battle a territory]

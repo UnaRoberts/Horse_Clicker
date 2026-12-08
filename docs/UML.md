@@ -76,6 +76,7 @@ classDiagram
         +Earn(amount)
         +AddHay(amount) double
         +TryFeed(horse) bool
+        +TrySnack(horse) bool
         +TryBuyHorse(type) bool
         +SellHorse(horse)
         +AdoptStray()

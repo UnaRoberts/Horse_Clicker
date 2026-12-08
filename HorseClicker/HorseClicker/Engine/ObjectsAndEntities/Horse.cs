@@ -33,6 +33,7 @@ namespace HorseClicker
         public float SpeedMph => Balance.BaseSpeedMph(Size) + Balance.TypeSpeedBonusMph(Type) + Fitness * Balance.MphPerFitness;
 
         public bool IsHungry => FeedCooldown <= 0 && Fitness < Balance.MaxFitness;
+        public int HayPerFeed => Balance.HayPerFeed(Type);
         public bool IsRested => RestCooldown <= 0;
         public long SellPrice => (long)(Balance.HorsePrice(Type) * Balance.SellBackFraction) + Fitness * 2;
         public string Description => $"{Size} {Type}";
@@ -62,7 +63,7 @@ namespace HorseClicker
             Scale = Balance.SpriteWidth(Size) / Texture.Width;
         }
 
-        /// <summary> Gives the horse one hay. Returns true if it grew a size. </summary>
+        /// <summary> One feed: +1 Fitness (the hay it costs is paid by GameState). Returns true if it grew a size. </summary>
         public bool Feed()
         {
             Fitness = Math.Min(Balance.MaxFitness, Fitness + 1);
@@ -194,6 +195,10 @@ namespace HorseClicker
                     $"Fitness {Fitness}/{Balance.MaxFitness}",
                     $"Speed {SpeedMph:0.0} mph",
                     $"HP {MaxHealth}  Power {Power}",
+                    $"Eats {HayPerFeed} hay per feed",
+                    RestCooldown > 0
+                        ? $"Resting {RestCooldown:0}s: drop hay for -{Balance.RestSnackSeconds:0}s ({Balance.RestSnackCost(Type, RestCooldown)} hay)"
+                        : "Ready to race",
                 };
                 UI.Tooltip(lines, Input.MousePosition);
             }

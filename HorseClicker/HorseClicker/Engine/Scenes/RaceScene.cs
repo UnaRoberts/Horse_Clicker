@@ -264,7 +264,7 @@ namespace HorseClicker
             y += 10;
             UI.TextCentered(payout > 0 ? $"Prize: ${payout}" : "No prize this time", cx, y, 20, payout > 0 ? UI.MoneyGreen : UI.Muted);
             y += 26;
-            UI.TextCentered($"{mine.Name} needs {restGiven:0}s of rest.", cx, y, UI.SmallText, UI.Muted);
+            UI.TextCentered($"{mine.Name} needs {restGiven:0}s of rest. A hay snack makes it shorter.", cx, y, UI.SmallText, UI.Muted);
 
             float by = box.Y + box.Height - 58;
             if (UI.Button(new Rectangle(cx - 210, by, 200, 42), "Pick another"))
@@ -318,6 +318,15 @@ namespace HorseClicker
                 Raylib.DrawText($"{h.Description} - {h.SpeedMph:0.0} mph", x + 84, y + 30, UI.SmallText, UI.Muted);
                 string status = h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
                 Raylib.DrawText(status, x + 84, y + 45, UI.SmallText, h.IsRested ? UI.MoneyGreen : Toast.Bad);
+
+                // Hay snack: spend hay to cut the rest short
+                if (!h.IsRested)
+                {
+                    int cost = Balance.RestSnackCost(h.Type, h.RestCooldown);
+                    if (UI.Button(new Rectangle(x + cardW - 106, y + 42, 98, 18), $"-{Balance.RestSnackSeconds:0}s: {cost} hay", s.Hay >= cost, UI.SmallText)
+                        && Input.IsOver(listArea))
+                        s.TrySnack(h);
+                }
             }
             UI.EndClip();
 
@@ -366,6 +375,7 @@ namespace HorseClicker
                 "Feed horses to make them faster.",
                 "Bigger horses + Pegasus wings = more mph.",
                 "After racing, horses rest 10-30s.",
+                $"Hay snack: {Balance.RestSnackSeconds:0}s less rest ({Balance.RestSnackCost(HorseType.Earth, 99)}/{Balance.RestSnackCost(HorseType.Unicorn, 99)}/{Balance.RestSnackCost(HorseType.Pegasus, 99)} hay).",
             };
             foreach (string l in lines) { Raylib.DrawText(l, x, y, UI.SmallText, UI.Muted); y += 16; }
         }
