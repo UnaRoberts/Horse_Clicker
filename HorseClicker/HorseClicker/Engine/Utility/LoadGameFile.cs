@@ -1,6 +1,84 @@
+using System.Globalization;
+
 namespace HorseClicker;
 
-public class LoadGameFile
+/// <summary>
+/// Reads the save file written by SaveButton and rebuilds the GameState.
+/// Also hands out "offline progress": hay your stablehands gathered while the game was closed.
+/// </summary>
+public static class LoadGameFile
 {
-    //takes .txt file from UNLOCKED.txt that player uploads and will load the global game variables from it 
+    public static GameState? Load(string path)
+    {
+        if (!File.Exists(path)) return null;
+
+        try
+        {
+            GameState s = new();
+            long lastSaved = 0;
+            int handCount = 0;
+            CultureInfo inv = CultureInfo.InvariantCulture;
+
+            foreach (string raw in File.ReadAllLines(path))
+            {
+                int colon = raw.IndexOf(':');
+                if (colon < 0) continue;
+                string key = raw[..colon].Trim();
+                string value = raw[(colon + 1)..].Trim();
+
+                switch (key)
+                {
+                    case "playerName": s.PlayerName = value; break;
+                    case "money": s.Money = long.Parse(value, inv); break;
+                    case "hayNumOwned": s.Hay = double.Parse(value, inv); break;
+                    case "penLevel": s.PenLevel = ClampLevel(value, Balance.PenCapacity.Length); break;
+                    case "hayCapLevel": s.HayCapLevel = ClampLevel(value, Balance.HayCapacity.Length); break;
+                    case "pitchforkLevel": s.PitchforkLevel = ClampLevel(value, Balance.HayPerClick.Length); break;
+                    case "stableHandNumOwned": handCount = Math.Clamp(int.Parse(value, inv), 0, Balance.MaxStablehands); break;
+                    case "stableHandTier": s.StablehandTier = ClampLevel(value, Balance.StablehandTierNames.Length); break;
+                    case "territoriesConquered": s.TerritoriesConquered = Math.Clamp(int.Parse(value, inv), 0, Balance.Territories.Length); break;
+                    case "hasSeenVictory": s.HasSeenVictory = bool.Parse(value); break;
+                    case "racesRun": s.RacesRun = int.Parse(value, inv); break;
+                    case "racesWon": s.RacesWon = int.Parse(value, inv); break;
+                    case "battlesWon": s.BattlesWon = int.Parse(value, inv); break;
+                    case "battlesLost": s.BattlesLost = int.Parse(value, inv); break;
+                    case "horsesLost": s.HorsesLost = int.Parse(value, inv); break;
+                    case "totalEarned": s.TotalEarned = long.Parse(value, inv); break;
+                    case "lastSaved": lastSaved = long.Parse(value, inv); break;
+                    case "horse":
+                        string[] p = value.Split('|');
+                        if (p.Length == 4 &&
+                            Enum.TryParse(p[1], out HorseType type) &&
+                            Enum.TryParse(p[2], out HorseSize size))
+                        {
+                            Horse h = new(p[0], type, size, Math.Clamp(int.Parse(p[3], inv), 0, Balance.MaxFitness));
+                            h.PlaceRandomlyInPen();
+                            s.Horses.Add(h);
+                        }
+                        break;
+                }
+            }
+
+            for (int i = 0; i < handCount; i++) s.Stablehands.Add(new StableHand());
+
+            // Idle progress while the game was closed (capped by barn size anyway)
+            if (lastSaved > 0 && s.Stablehands.Count > 0)
+            {
+                double secondsAway = Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastSaved, 0, 60 * 60 * 24);
+                double gathered = s.AddHay(s.HayPerSecond * secondsAway);
+                if (gathered >= 1)
+                    Toast.Show($"While you were away, your stablehands gathered {(int)gathered} hay.", Toast.Good);
+            }
+
+            return s;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Couldn't load save ({e.Message}). Starting fresh.");
+            return null;
+        }
+    }
+
+    private static int ClampLevel(string value, int count) =>
+        Math.Clamp(int.Parse(value, CultureInfo.InvariantCulture), 0, count - 1);
 }

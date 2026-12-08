@@ -1,92 +1,201 @@
 ﻿using Raylib_cs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HorseClicker
 {
+    public enum HorseStates { Standing, Roaming } // different "states" of the horse in the pen
+
     /// <summary>
+    /// One of the player's horses. It is both the saved data (name, type, size, fitness)
+    /// and the sprite you see wandering around the pen.
+    ///
     /// A horse has:
-    ///     Type
-    ///     Size
-    ///     Health
-    ///     Speed
-    ///     Damage
+    ///     Type    Earth / Unicorn / Pegasus
+    ///     Size    Small / Medium / Large   (grows as Fitness goes up)
+    ///     Fitness +1 for every hay eaten. Makes it grow and run faster.
+    ///     Health / Power for battles (from the table in Balance)
+    ///     Speed for races
     /// </summary>
-    
-    enum HorseType { Earth, Unicorn, Pegasus, } // different types of horses
-    enum HorseSize { Small, Medium, Large, } // different sizes of horses
-    enum HorseStates { Standing, Roaming } //  different "states" of the horse
-
-    internal class Horse : Sprite
+    public class Horse : Sprite
     {
-        public HorseType Type { get; private set; } // a horse has a "type"
-        public HorseSize Size { get; private set; } // and a "size"
-        public HorseStates State { get; private set; }
-        public int Health { get; private set; }
-        public int Speed { get; private set; }
-        public int Damage { get; private set; }
+        public string Name { get; set; }
+        public HorseType Type { get; private set; }
+        public HorseSize Size { get; private set; }
+        public int Fitness { get; private set; }
+        public HorseStates State { get; private set; } = HorseStates.Standing;
 
+        public float FeedCooldown; // seconds until it can eat again
+        public float RestCooldown; // seconds until it can race again
 
-        public Horse(Texture2D texture) : base(texture)
+        // Battle + race stats come from the Balance table
+        public int MaxHealth => Balance.Health(Type, Size) + Balance.FitnessBonusHp(Fitness);
+        public int Power => Balance.Power(Type, Size);
+        public float SpeedMph => Balance.BaseSpeedMph(Size) + Balance.TypeSpeedBonusMph(Type) + Fitness * Balance.MphPerFitness;
+
+        public bool IsHungry => FeedCooldown <= 0 && Fitness < Balance.MaxFitness;
+        public bool IsRested => RestCooldown <= 0;
+        public long SellPrice => (long)(Balance.HorsePrice(Type) * Balance.SellBackFraction) + Fitness * 2;
+        public string Description => $"{Size} {Type}";
+
+        // The area horses are allowed to walk in. The PenScene sets this.
+        public static Rectangle PenArea = new(120, 20, 600, 540);
+
+        public Vector2 Direction = new(1, 0);
+        private float stateTimer;
+        private float growPop; // little "boing" when it grows
+        private float bob;     // walking bounce
+
+        public Horse(string name, HorseType type, HorseSize size = HorseSize.Small, int fitness = 0)
+            : base(Art.HorseTexture(type))
         {
-            this.Speed = 100;
-            this.Health = 100;
-            showBounds = true; // to see bounding box
+            Name = name;
+            Type = type;
+            Size = size;
+            Fitness = fitness;
+            Tint = Art.HorseInk(type);
+            ApplySize();
+            stateTimer = Random.Shared.NextSingle() * 2f;
         }
 
+        private void ApplySize()
+        {
+            Scale = Balance.SpriteWidth(Size) / Texture.Width;
+        }
+
+        /// <summary> Gives the horse one hay. Returns true if it grew a size. </summary>
+        public bool Feed()
+        {
+            Fitness = Math.Min(Balance.MaxFitness, Fitness + 1);
+            FeedCooldown = Balance.FeedCooldown(Size);
+
+            HorseSize newSize = Fitness >= Balance.FitnessForLarge ? HorseSize.Large
+                              : Fitness >= Balance.FitnessForMedium ? HorseSize.Medium
+                              : HorseSize.Small;
+
+            if (newSize != Size)
+            {
+                Size = newSize;
+                ApplySize();
+                growPop = 1f;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary> Cooldowns tick everywhere (even when you're looking at another scene). </summary>
+        public void TickTimers(float deltaTime)
+        {
+            if (FeedCooldown > 0) FeedCooldown -= deltaTime;
+            if (RestCooldown > 0) RestCooldown -= deltaTime;
+        }
+
+        // --- Pen behaviour: wander around, stop, wander again ---
         public override void Update(float deltaTime)
         {
+            growPop = MathF.Max(0, growPop - deltaTime * 2f);
 
-            UpdateMove(deltaTime);
+            stateTimer -= deltaTime;
+            if (stateTimer <= 0)
+                PickNewState();
 
-
-            if (Input.ClickedOn(Bounds))
+            if (State == HorseStates.Roaming)
             {
-                Console.WriteLine("Horse clicked!");
+                float walkSpeed = 25f + Balance.SpriteWidth(Size) * 0.15f;
+                Position += Direction * walkSpeed * deltaTime;
+                bob += deltaTime * 10f;
+            }
+            else
+            {
+                bob = 0;
+            }
+
+            KeepInsidePen();
+
+            // Art faces right. Flip the picture when walking left.
+            float w = MathF.Abs(Source.Width);
+            Source.Width = Direction.X < 0 ? -w : w;
+        }
+
+        private void PickNewState()
+        {
+            if (State == HorseStates.Standing)
+            {
+                State = HorseStates.Roaming;
+                float angle = Random.Shared.NextSingle() * MathF.Tau; // 0–360°
+                Direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.6f);
+                Direction = Vector2.Normalize(Direction);
+                stateTimer = 2f + Random.Shared.NextSingle() * 3f; // walk 2–5s
+            }
+            else
+            {
+                State = HorseStates.Standing;
+                stateTimer = 1f + Random.Shared.NextSingle() * 3f; // stand 1–4s
             }
         }
-        
-        public Vector2 Direction = new(1, 0); 
-        // A horse can move
-        private void UpdateMove(float deltaTime)
-        {
-            Position += Direction * Speed * deltaTime;
 
-            // Bounce off the edges of the pen (right of the sidebar, inside the window)
+        private void KeepInsidePen()
+        {
             Rectangle b = Bounds;
-            if ((b.X < Sidebar.Width && Direction.X < 0) ||
-                (b.X + b.Width > Raylib.GetScreenWidth() && Direction.X > 0))
-                Direction.X = -Direction.X;
-
-            if ((b.Y < 0 && Direction.Y < 0) ||
-                (b.Y + b.Height > Raylib.GetScreenHeight() && Direction.Y > 0))
-                Direction.Y = -Direction.Y;
+            if (b.X < PenArea.X) { Position.X += PenArea.X - b.X; Direction.X = MathF.Abs(Direction.X); }
+            if (b.X + b.Width > PenArea.X + PenArea.Width) { Position.X -= b.X + b.Width - (PenArea.X + PenArea.Width); Direction.X = -MathF.Abs(Direction.X); }
+            if (b.Y < PenArea.Y) { Position.Y += PenArea.Y - b.Y; Direction.Y = MathF.Abs(Direction.Y); }
+            if (b.Y + b.Height > PenArea.Y + PenArea.Height) { Position.Y -= b.Y + b.Height - (PenArea.Y + PenArea.Height); Direction.Y = -MathF.Abs(Direction.Y); }
         }
-        
-        public void Feed()
+
+        public void PlaceRandomlyInPen()
         {
-            Health = Math.Min(100, Health + 10);
+            Position = new Vector2(
+                PenArea.X + 60 + Random.Shared.NextSingle() * MathF.Max(1, PenArea.Width - 120),
+                PenArea.Y + 50 + Random.Shared.NextSingle() * MathF.Max(1, PenArea.Height - 100));
         }
-        // A horse can grow
-        private void growSize() { }
 
-        // --- Behaviors ---
-        // roaming
-        private float roamTimer;
-
-        private void Roam(float deltaTime)
+        public override void Draw()
         {
-            roamTimer -= deltaTime;
-            if (roamTimer <= 0)
+            float baseScale = Scale;
+            Vector2 basePos = Position;
+            Scale *= 1f + growPop * 0.35f * MathF.Sin(growPop * MathF.PI);
+            Position.Y -= MathF.Abs(MathF.Sin(bob)) * 3f;
+
+            base.Draw();
+
+            Scale = baseScale;
+            Position = basePos;
+        }
+
+        /// <summary> Name + hunger bar above the horse (only in the pen). </summary>
+        public void DrawStatus(bool hovered)
+        {
+            Rectangle b = Bounds;
+            int barW = (int)MathF.Min(60, b.Width * 0.7f);
+            int x = (int)(b.X + (b.Width - barW) / 2);
+            int y = (int)b.Y - 8;
+
+            if (Fitness >= Balance.MaxFitness)
             {
-                float angle = Random.Shared.NextSingle() * MathF.Tau; // 0–360°
-                Direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-                roamTimer = 2f + Random.Shared.NextSingle() * 3f;     // wait 2–5s
+                UI.TextCentered("MAX", (int)(b.X + b.Width / 2), y - 4, 10, Color.DarkGreen);
+            }
+            else if (FeedCooldown > 0)
+            {
+                float full = Balance.FeedCooldown(Size);
+                float t = 1f - FeedCooldown / full;
+                UI.Bar(new Rectangle(x, y, barW, 5), t, new Color(200, 170, 60, 255));
+            }
+            else
+            {
+                UI.TextCentered("hungry!", (int)(b.X + b.Width / 2), y - 4, 10, new Color(200, 90, 0, 255));
+            }
+
+            if (hovered)
+            {
+                string[] lines =
+                {
+                    Name,
+                    Description,
+                    $"Fitness {Fitness}/{Balance.MaxFitness}",
+                    $"Speed {SpeedMph:0.0} mph",
+                    $"HP {MaxHealth}  Power {Power}",
+                };
+                UI.Tooltip(lines, Input.MousePosition);
             }
         }
     }

@@ -6,12 +6,12 @@ namespace HelloWorld;
 internal static class Program
 {
     [System.STAThread]
-
     public static void Main()
     {
-
-        Raylib.InitWindow(800, 480, "Hello, World");
+        Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint);
+        Raylib.InitWindow(Game.ScreenWidth, Game.ScreenHeight, "My Multiple Ponies");
         Raylib.SetTargetFPS(60);
+        Raylib.SetExitKey(KeyboardKey.Null); // don't quit when Escape is pressed
 
         Game game = new Game();
 
@@ -23,7 +23,8 @@ internal static class Program
             game.Draw();
             Raylib.EndDrawing();
         }
-        
+
+        game.Shutdown(); // save on the way out
         Raylib.CloseWindow();
     }
 }

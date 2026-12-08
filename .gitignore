@@ -424,3 +424,8 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# My Multiple Ponies save files (the game saves to %APPDATA%\MyMultiplePonies, these are just in case)
+MyMultiplePonies/
+save.txt
+save.txt.tmp

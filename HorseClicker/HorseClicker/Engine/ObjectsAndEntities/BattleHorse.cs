@@ -3,26 +3,112 @@ using System.Numerics;
 
 namespace HorseClicker
 {
+    /// <summary>
+    /// A horse on the battlefield. Player horses link to their Horse (Owner) so we know
+    /// who to remove from the stable if they fall. Enemy horses are made up on the spot.
+    /// </summary>
     internal class BattleHorse : Sprite
     {
-        public bool IsPlayer;   // which side it's on
-        public float Speed = 80;
-        public bool Stopped;    // true once it has collided
+        public bool IsPlayer;        // which side it's on
+        public Horse? Owner;         // the player's horse (null for enemies)
+        public string Name;
+        public HorseType Type;
+        public HorseSize Size;
+        public int Hp;
+        public int MaxHp;
+        public int Power;
+        public bool Dead => Hp <= 0;
+        public bool Sold;            // corpse already clicked
+        public float AttackTimer;
+        public BattleHorse? Target; // who it's going after
+        public float HitFlash;       // > 0 right after getting hit
+        public float Speed => Balance.BattleMoveSpeed * (Type == HorseType.Pegasus ? Balance.PegasusMoveBonus : 1f);
 
-        public BattleHorse(Texture2D texture, bool isPlayer) : base(texture)
+        private readonly Color ink;
+
+        public BattleHorse(HorseType type, HorseSize size, string name, bool isPlayer, Horse? owner = null, int bonusHp = 0)
+            : base(Art.HorseTexture(type))
         {
             IsPlayer = isPlayer;
-            if (!isPlayer)
-            {
-                Source.Width = -Source.Width; // flip 
-                Tint = new Color(255, 170, 170, 255); 
-            }
+            Owner = owner;
+            Name = name;
+            Type = type;
+            Size = size;
+            MaxHp = Hp = Balance.Health(type, size) + bonusHp;
+            Power = Balance.Power(type, size);
+            Scale = Balance.SpriteWidth(size) * 0.85f / Texture.Width;
+            ink = isPlayer ? Art.HorseInk(type) : Art.EnemyInk;
+            Tint = ink;
+            FaceRight(isPlayer); // art faces right; enemies start facing left
         }
 
-        public void UpdateMove(BattleHorse f, BattleHorse nearest, float deltaTime)
+        public void FaceRight(bool right)
         {
-            Vector2 dir = Vector2.Normalize(nearest.Position - f.Position);
-            f.Position += dir * f.Speed * deltaTime;
+            float w = MathF.Abs(Source.Width);
+            Source.Width = right ? w : -w;
+        }
+
+        public void MoveToward(Vector2 target, float deltaTime)
+        {
+            Vector2 diff = target - Position;
+            if (diff.LengthSquared() < 1) return;
+            Vector2 dir = Vector2.Normalize(diff);
+            dir.Y *= 0.5f; // charge forwards more than sideways, so fights happen in rows
+            Position += dir * Speed * deltaTime;
+            if (MathF.Abs(dir.X) > 0.1f) FaceRight(dir.X > 0);
+        }
+
+        /// <summary> Close enough to bite? (side by side, roughly the same height) </summary>
+        public bool InReach(BattleHorse other)
+        {
+            float dx = MathF.Abs(other.Position.X - Position.X);
+            float dy = MathF.Abs(other.Position.Y - Position.Y);
+            return dx < (Width + other.Width) * 0.42f && dy < (Height + other.Height) * 0.35f;
+        }
+
+        public void Die()
+        {
+            Rotation = 180; // legs in the air :(
+            Tint = new Color(150, 150, 150, 255);
+        }
+
+        public override void Update(float deltaTime)
+        {
+            HitFlash = MathF.Max(0, HitFlash - deltaTime * 4f);
+        }
+
+        public override void Draw()
+        {
+            if (Sold) return;
+
+            Vector2 basePos = Position;
+            if (!Dead && HitFlash > 0)
+            {
+                Position.X += MathF.Sin(HitFlash * 40f) * 4f; // shake when hit
+                Tint = new Color(255, 120, 0, 255);
+            }
+            else if (!Dead) Tint = ink;
+
+            base.Draw();
+            Position = basePos;
+
+            if (!Dead) DrawHealth();
+        }
+
+        private void DrawHealth()
+        {
+            Rectangle b = Bounds;
+            int pip = 7, gap = 2;
+            int total = MaxHp * (pip + gap) - gap;
+            int x = (int)(b.X + (b.Width - total) / 2);
+            int y = (int)b.Y - 12;
+            for (int i = 0; i < MaxHp; i++)
+            {
+                Color c = i < Hp ? (IsPlayer ? new Color(40, 160, 60, 255) : new Color(200, 40, 40, 255)) : new Color(220, 220, 220, 255);
+                Raylib.DrawRectangle(x + i * (pip + gap), y, pip, pip, c);
+                Raylib.DrawRectangleLines(x + i * (pip + gap), y, pip, pip, new Color(60, 60, 60, 255));
+            }
+            UI.TextCentered(Name, (int)(b.X + b.Width / 2), y - 12, 10, IsPlayer ? Color.Black : Art.EnemyInk);
         }
     }
 }

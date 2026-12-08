@@ -1,63 +1,45 @@
 ﻿using Raylib_cs;
 using System.Numerics;
-using System.IO;
 
 namespace HorseClicker
 {
+    /// <summary>
+    /// A piece of hay you can see: either following your mouse while you drag it,
+    /// or flying in an arc from a stablehand to a horse.
+    /// </summary>
     internal class Hay : DrawableGameComponent
     {
-        public Vector2 Position { get; set; }
-        public bool Expired => lifetime <= 0;
+        public const float DrawWidth = 56;
+        public const float DrawHeight = 32;
 
-        private const float Lifetime = 2f;
-        private float lifetime = Lifetime;
-        private readonly Texture2D texture;
-        private readonly bool hasTexture;
+        public Vector2 Position;
+        public bool Arrived => t >= 1f;
 
-        public Hay(Vector2 position, string texturePath)
+        private readonly Vector2 from;
+        private readonly Vector2 to;
+        private float t;                 // 0 = at start, 1 = arrived
+        private const float FlightTime = 0.6f;
+
+        public Hay(Vector2 from, Vector2 to)
         {
-            Position = position;
-
-            if (File.Exists(texturePath))
-            {
-                texture = Raylib.LoadTexture(texturePath);
-                hasTexture = true;
-            }
+            this.from = from;
+            this.to = to;
+            Position = from;
         }
 
         public override void Update(float deltaTime)
         {
-            lifetime -= deltaTime;
+            t = MathF.Min(1f, t + deltaTime / FlightTime);
+            Position = Vector2.Lerp(from, to, t);
+            Position.Y -= MathF.Sin(t * MathF.PI) * 60f; // nice arc
         }
 
-        public override void Draw()
+        public override void Draw() => DrawAt(Position, 0.7f);
+
+        public static void DrawAt(Vector2 center, float scale = 1f)
         {
-            if (Expired)
-                return;
-
-            if (hasTexture)
-            {
-                const int size = 128;
-                Raylib.DrawTexturePro(
-                    texture,
-                    new Rectangle(0, 0, texture.Width, texture.Height),
-                    new Rectangle(Position.X, Position.Y, size, size),
-                    new Vector2(size / 2f, size / 2f),
-                    0,
-                    Color.White);
-                return;
-            }
-
-            const int width = 92;
-            const int height = 56;
-            int x = (int)Position.X - width / 2;
-            int y = (int)Position.Y - height / 2;
-
-            Raylib.DrawRectangle(x, y, width, height, Color.Gold);
-            Raylib.DrawRectangleLines(x, y, width, height, Color.Brown);
-            Raylib.DrawLine(x + 24, y, x + 24, y + height, Color.Brown);
-            Raylib.DrawLine(x + 46, y, x + 46, y + height, Color.Brown);
-            Raylib.DrawLine(x + 68, y, x + 68, y + height, Color.Brown);
+            float w = DrawWidth * scale, h = DrawHeight * scale;
+            UI.Picture(Art.Hay, new Rectangle(center.X - w / 2, center.Y - h / 2, w, h), Art.HayInk);
         }
     }
 }
