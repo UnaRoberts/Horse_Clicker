@@ -15,7 +15,8 @@ namespace HorseClicker
         public static Texture2D Earth;
         public static Texture2D Unicorn;
         public static Texture2D Pegasus;
-        public static Texture2D EarthBig, UnicornBig, PegasusBig; // clean (not thickened) copies for drawing large
+        public static Texture2D Alicorn;
+        public static Texture2D EarthBig, UnicornBig, PegasusBig, AlicornBig; // clean (not thickened) copies for drawing large
         public static Texture2D Hay;
         public static Texture2D Home;
         public static Texture2D Pen;
@@ -25,9 +26,12 @@ namespace HorseClicker
         public static Shader SharpInk;
 
         // Ink colours for each horse type (GDD 2.1: "Subtle Visual Differences")
+        // Earth brown, Unicorn pink, Pegasus blue, Alicorn purple
         public static readonly Color EarthInk = new(70, 45, 25, 255);
-        public static readonly Color UnicornInk = new(120, 50, 150, 255);
+        public static readonly Color UnicornInk = new(215, 70, 150, 255);
         public static readonly Color PegasusInk = new(35, 85, 170, 255);
+        public static readonly Color AlicornInk = new(120, 50, 150, 255);
+        public static readonly Color AccentInk = new(120, 50, 150, 255); // purple for highlights in the UI (title, "personal best"...)
         public static readonly Color EnemyInk = new(185, 30, 30, 255);
         public static readonly Color HayInk = new(150, 110, 20, 255);
         public static readonly Color FenceInk = new(110, 75, 40, 255);
@@ -40,9 +44,11 @@ namespace HorseClicker
             Earth = LoadInk(Path.Combine(dir, "Horses", "Horse.png"));
             Unicorn = LoadInk(Path.Combine(dir, "Horses", "Unicorn.png"));
             Pegasus = LoadInk(Path.Combine(dir, "Horses", "Pegasus.png"));
+            Alicorn = LoadInk(Path.Combine(dir, "Horses", "Alicorn.png"));
             EarthBig = LoadInk(Path.Combine(dir, "Horses", "Horse.png"), thicken: false, boost: 1.5f);
             UnicornBig = LoadInk(Path.Combine(dir, "Horses", "Unicorn.png"), thicken: false, boost: 1.5f);
             PegasusBig = LoadInk(Path.Combine(dir, "Horses", "Pegasus.png"), thicken: false, boost: 1.5f);
+            AlicornBig = LoadInk(Path.Combine(dir, "Horses", "Alicorn.png"), thicken: false, boost: 1.5f);
             SharpInk = Raylib.LoadShaderFromMemory(null!, SharpInkShader); // null = raylib's default vertex shader
             Hay = LoadInk(Path.Combine(dir, "Assets", "Hay.png"));
             Home = LoadInk(Path.Combine(dir, "Assets", "Home.png"), thicken: false, boost: 1f); // boost 1 = exact original shading
@@ -73,6 +79,7 @@ void main()
         {
             HorseType.Unicorn => Unicorn,
             HorseType.Pegasus => Pegasus,
+            HorseType.Alicorn => Alicorn,
             _ => Earth,
         };
 
@@ -81,6 +88,7 @@ void main()
         {
             HorseType.Unicorn => UnicornBig,
             HorseType.Pegasus => PegasusBig,
+            HorseType.Alicorn => AlicornBig,
             _ => EarthBig,
         };
 
@@ -88,6 +96,7 @@ void main()
         {
             HorseType.Unicorn => UnicornInk,
             HorseType.Pegasus => PegasusInk,
+            HorseType.Alicorn => AlicornInk,
             _ => EarthInk,
         };
 

@@ -17,11 +17,12 @@ namespace HorseClicker
     {
         private readonly Store store = new();
         private readonly List<Hay> flyingHay = new();
+        private readonly List<PenCorpse> corpses = new(); // horses that were petted until they exploded
         private GameState? listeningTo; // which GameState we're subscribed to (changes on Restart)
 
         // Layout
         private const int StripWidth = 90;
-        private const int BottomBarHeight = 60;
+        private const int BottomBarHeight = 100; // room for the 3 little auto-race tracks
         private static int StripX => Game.ScreenWidth - Store.Width - StripWidth;
         private static Rectangle Fence => new(Sidebar.Width + 10, 10, StripX - Sidebar.Width - 20, Game.ScreenHeight - BottomBarHeight - 20);
         private static Rectangle BaleArea => new(StripX + 5, 14, StripWidth - 10, 70);
@@ -44,6 +45,7 @@ namespace HorseClicker
         {
             Rectangle f = Fence;
             Horse.PenArea = new Rectangle(f.X + 22, f.Y + 40, f.Width - 44, f.Height - 52);
+            AsciiBurst.SetWalls(new Rectangle(f.X + 8, f.Y + 8, f.Width - 16, f.Height - 16)); // exploded bits bounce off the fence
             Add(store);
         }
 
@@ -75,6 +77,9 @@ namespace HorseClicker
                 }
             }
 
+            foreach (PenCorpse c in corpses) c.Update(deltaTime);
+            AsciiBurst.Update(deltaTime);
+
             baleSquish = MathF.Max(0, baleSquish - deltaTime * 6f);
             UpdateHayDragging(s);
         }
@@ -93,8 +98,9 @@ namespace HorseClicker
                 else
                 {
                     Horse? petted = HorseUnderMouse(s);
-                    if (petted != null)
-                        FloatingText.Spawn("<3", new Vector2(petted.Position.X, petted.Bounds.Y), new Color(230, 60, 120, 255));
+                    PenCorpse? corpse = petted == null ? CorpseUnderMouse() : null;
+                    if (petted != null) Pet(s, petted);
+                    else if (corpse != null) SellCorpse(s, corpse);
                 }
             }
 
@@ -134,6 +140,46 @@ namespace HorseClicker
             }
         }
 
+        // ------------------------------------------------------------------ petting (and spontaneous combustion)
+        private void Pet(GameState s, Horse horse)
+        {
+            Vector2 top = new(horse.Position.X, horse.Bounds.Y);
+            if (!horse.Pet())
+            {
+                FloatingText.Spawn("<3", top, new Color(230, 60, 120, 255));
+                // Red warning once it's getting dangerous (red = warning, like the rest of the game)
+                if (horse.CombustChance >= Balance.CombustWarnChance)
+                    FloatingText.Spawn($"{horse.CombustChance * 100:0}% hot!", top + new Vector2(0, 20), Toast.Bad, UI.SmallText);
+                return;
+            }
+            Combust(s, horse);
+        }
+
+        private void Combust(GameState s, Horse horse)
+        {
+            AsciiBurst.Explode(horse.Position, horse.Width);
+            corpses.Add(new PenCorpse(horse));
+            FloatingText.Spawn("*KABOOM*", new Vector2(horse.Position.X, horse.Bounds.Y - 10), Color.Black, 30);
+            s.RecordDeath(horse, "the pen", "spontaneously combusted from too much petting");
+            Toast.Show($"{horse.Name} spontaneously combusted! Too much love.", Toast.Bad);
+        }
+
+        private PenCorpse? CorpseUnderMouse()
+        {
+            for (int i = corpses.Count - 1; i >= 0; i--)
+                if (!corpses[i].Sold && Input.IsOver(corpses[i].Bounds))
+                    return corpses[i];
+            return null;
+        }
+
+        private void SellCorpse(GameState s, PenCorpse corpse)
+        {
+            s.Earn(corpse.Value);
+            corpse.Sold = true;
+            corpses.Remove(corpse);
+            FloatingText.Spawn($"+${corpse.Value}", corpse.Position, UI.MoneyGreen);
+        }
+
         private void GatherHay(GameState s)
         {
             double got = s.AddHay(s.HayPerClick);
@@ -161,6 +207,8 @@ namespace HorseClicker
             s.StablehandFed += OnStablehandFed;
             listeningTo = s;
             flyingHay.Clear();
+            corpses.Clear(); // a different ranch (restart / loaded save)
+            AsciiBurst.Clear();
         }
 
         private void OnStablehandFed(int handIndex, Horse horse)
@@ -184,6 +232,8 @@ namespace HorseClicker
 
             if (dragging)
                 Hay.DrawAt(Input.MousePosition);
+            else if (AutoRaceTrack.PendingTooltip != null)
+                UI.Tooltip(AutoRaceTrack.PendingTooltip, Input.MousePosition);
             else if (s.Stablehands.Count == 0 && Input.IsOver(PlaceholderHandArea))
                 UI.Tooltip(new[]
                 {
@@ -191,11 +241,55 @@ namespace HorseClicker
                     "Stablehands gather hay and feed your",
                     "hungry horses for you, even while",
                     "you're away at the races.",
-                    "Hire one in the shop's Hands tab ->",
+                    "Hire one under Stablehands ->",
                 }, Input.MousePosition); // drawn last so it sits on top of the shop
+
+            PointTutorial(s);
         }
 
-        // The grey "empty" stablehand and its "hire in Hands tab" note
+        /// <summary>
+        /// Tutorial "click here" pointers for the pen: buy -> gather -> drag hay onto your horse,
+        /// and later "pen full: Farm upgrades -> Pen" (or "go race for money" if you can't afford it).
+        /// </summary>
+        private static void PointTutorial(GameState s)
+        {
+            if (Tutorial.Guiding(s, Tutorial.PenFull, Tutorial.PenUpgraded) && s.PenFull && s.NextPenCost >= 0)
+            {
+                long cost = s.NextPenCost;
+                if (s.Money < cost) Tutorial.Point(Sidebar.ButtonRect(SceneId.Race), $"Race to win ${cost - s.Money} more for a bigger pen");
+                else if (!Store.PenButtonVisible) Tutorial.Point(Store.ScrollHintFor(Store.PenButton), $"Scroll {Store.ScrollWord(Store.PenButton)} to Farm upgrades");
+                else Tutorial.Point(Store.PenButton, "Buy a bigger pen!");
+                return;
+            }
+
+            // Fed a horse 3 times and never visited the Race tab: time to race it
+            if (Tutorial.Guiding(s, Tutorial.FedThree, Tutorial.Race))
+            {
+                Tutorial.Point(Sidebar.ButtonRect(SceneId.Race), "Click Race to race your horse!");
+                return;
+            }
+
+            if (!Tutorial.Guiding(s, Tutorial.Welcome, Tutorial.FedHorse) || s.NeedsRescue) return;
+            if (s.Horses.Count == 0)
+            {
+                if (!Store.FirstHorseButtonVisible) Tutorial.Point(Store.ScrollHintFor(Store.FirstHorseButton), $"Scroll {Store.ScrollWord(Store.FirstHorseButton)} to Buy a horse");
+                else Tutorial.Point(Store.FirstHorseButton, "1. Buy your first horse");
+                return;
+            }
+
+            Horse? hungry = s.HorsesHome.FirstOrDefault(h => h.IsHungry);
+            if (hungry == null) return; // just ate: wait until it's hungry again
+            if (s.Hay < hungry.HayPerFeed)
+                Tutorial.Point(BaleArea, "2. Click the hay bale to gather hay");
+            else
+            {
+                Rectangle bale = BaleArea;
+                Tutorial.PointDrag(new Vector2(bale.X + bale.Width / 2, bale.Y + bale.Height / 2), hungry.Bounds,
+                    $"3. Drag hay from the bale onto {hungry.Name}");
+            }
+        }
+
+        // The grey "empty" stablehand and its "hire under Stablehands" note
         private static Rectangle PlaceholderHandArea => new(StripX + 4, StablehandPosition(0).Y - 4, StripWidth - 8, 84);
 
         private void DrawPen(GameState s)
@@ -208,6 +302,9 @@ namespace HorseClicker
             List<Horse> ordered = s.HorsesHome.OrderBy(h => h.Position.Y).ToList();
             Horse? hovered = dragging || pressedOnBale ? null : HorseUnderMouse(s);
             Horse? dropTarget = dragging ? HorseUnderMouse(s, slack: 15) : null;
+
+            // Charred corpses lie under the living horses
+            foreach (PenCorpse c in corpses) c.Draw();
 
             foreach (Horse h in ordered)
             {
@@ -222,7 +319,15 @@ namespace HorseClicker
             foreach (Horse h in ordered) h.DrawStatus(false);
             DrawRescue(s, f);
             foreach (Hay hay in flyingHay) hay.Draw();
+            AsciiBurst.Draw();
             hovered?.DrawStatus(true);
+
+            // Hovering a corpse: it can be sold, like the ones after a battle
+            if (hovered == null && !dragging && !pressedOnBale && CorpseUnderMouse() is PenCorpse corpse)
+            {
+                UI.ShowHandCursor();
+                UI.Tooltip(new[] { "Charred horse corpse", $"Click to sell for ${corpse.Value}" }, Input.MousePosition);
+            }
         }
 
         // Out of horses AND out of money: offer a free pony so the game can never get stuck
@@ -232,13 +337,14 @@ namespace HorseClicker
             int cx = (int)(f.X + f.Width / 2), cy = (int)(f.Y + f.Height / 2);
             UI.TextCentered("Your pen is empty and you can't afford a horse...", cx, cy - 90, 20, UI.Muted);
             UI.TextCentered("...but a stray pony is waiting by the gate.", cx, cy - 64, 20, UI.Muted);
-            if (UI.Button(new Rectangle(cx - 150, cy - 30, 300, 64), "Adopt the stray", true, 30, "free! (a Small Earth horse)"))
+            if (UI.Button(new Rectangle(cx - 150, cy - 30, 300, 64), "Adopt the stray", true, 30, "free! (a Small horse)"))
                 s.AdoptStray();
         }
 
         private static string? CurrentHint(GameState s)
         {
             if (s.NeedsRescue) return null; // the rescue button is showing instead
+            if (Tutorial.Guiding(s, Tutorial.Welcome, Tutorial.FedHorse)) return null; // the tutorial is already pointing the way
             if (s.Horses.Count == 0) return "Your pen is empty! Buy your first horse in the shop ->";
             if (s.Hay < 1) return "Click the hay bale (top right) to gather hay";
             if (s.Stablehands.Count == 0 && s.HorsesHome.Any(h => h.IsHungry)) return "Drag hay from the bale onto a hungry horse to feed it";
@@ -302,7 +408,7 @@ namespace HorseClicker
             {
                 UI.StickFigure((int)StablehandPosition(0).X, (int)StablehandPosition(0).Y, false, new Color(210, 210, 210, 255));
                 UI.TextCentered("hire in", mid, 213, UI.SmallText, UI.Muted);
-                UI.TextCentered("Hands tab", mid, 227, UI.SmallText, UI.Muted);
+                UI.TextCentered("Stablehands", mid, 227, UI.SmallText, UI.Muted);
             }
 
             // Horses, then money, at the bottom of the column
@@ -313,7 +419,7 @@ namespace HorseClicker
             UI.TextCentered(money, mid, h - 32, moneySize, UI.MoneyGreen);
         }
 
-        /// <summary> The bottom bar is the little auto-race track now (horses, hay and money moved to the right-hand column). </summary>
+        /// <summary> The bottom bar holds the little auto-race tracks, one per league (horses, hay and money are in the right-hand column). </summary>
         private static void DrawBottomBar(GameState s)
         {
             Rectangle bar = new(Sidebar.Width + 10, Game.ScreenHeight - BottomBarHeight + 4, StripX - Sidebar.Width - 20, BottomBarHeight - 8);

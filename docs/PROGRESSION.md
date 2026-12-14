@@ -38,7 +38,7 @@ Rough phases:
 |---|---|---|---|
 | **1. Hobby farm** | 1–2 Small horses, clicking hay by hand | Paddock Derby ($5–40) | Grow a horse to Medium; save for a 2nd horse |
 | **2. Ranch** | 3–5 horses, first stablehands | Paddock Derby wins, County Cup | Large horses, Seasoned stablehands, pen level 2 |
-| **3. Stable empire** | 5–8 horses incl. Unicorns/Pegasus | County Cup + Grand Stakes ($100–900), then **auto-race** once every league is won (passive money, costs hay snacks) | A team of 5 Large horses |
+| **3. Stable empire** | 5–8 horses incl. Unicorns/Pegasus | County Cup + Grand Stakes ($100–900), then **auto-race** once every league is won: one horse per league (passive money, costs hay snacks; **Sprint** for faster races at a big death risk) | A team of 5 Large horses |
 | **4. Warlord** | Battling territory by territory (bigger teams each time) | Battle rewards ($300 → $15,000) | 15+ horses, then conquer The Glue Factory |
 
 ---
@@ -101,27 +101,33 @@ flowchart LR
 | | Small | Medium | Large |
 |---|---|---|---|
 | Reached at Fitness | 0 | 5 | 15 |
-| Feed cooldown (GDD 2.2) | 15s | 10s | 5s |
+| Feed cooldown | 5s | 10s | 15s |
 | Base race speed | 20 mph | 24 mph | 28 mph |
-| Earth HP / Power (GDD 3.1) | 2 / 1 | 3 / 2 | 5 / 3 |
-| Unicorn HP / Power | 2 / 2 | 4 / 3 | 5 / 3 |
-| Pegasus HP / Power | 3 / 1 | 5 / 2 | 6 / 3 |
+| Earth HP / Power ($50) | 3 / 1 | 5 / 2 | **8** / 3 |
+| Unicorn HP / Power ($250) | 2 / 2 | 3 / 3 | 5 / **5** |
+| Pegasus HP / Power ($600) | 2 / 1 | 4 / 2 | 5 / 3 |
+| Alicorn HP / Power ($2,500) | 1 / 2 | 2 / 3 | 4 / 5 |
 
-Bonuses:
+Each type has a job (changed after playtesting, where Unicorns turned out identical to Earth horses and Pegasus was best at everything):
 
-- **Type speed bonus:** Earth +0, Unicorn +1, Pegasus +2.5 mph.
+- **Earth = most health** (cheap tank, eats 1 hay).
+- **Unicorn = most damage** (eats 2 hay).
+- **Pegasus = fastest:** +3 mph in races, flies into battle 50% faster and bites every 0.75s instead of every 1s (eats 3 hay).
+- **Alicorn = Unicorn damage + Pegasus speed, weakest health:** +4 mph in races, wings in battle, but very expensive and eats 4 hay.
+
+Other bonuses:
+
 - **Fitness:** +0.1 mph each, so +4 mph at max fitness (40).
 - **Fitness HP:** +1 battle HP per 15 fitness, up to +2.
-- **Pegasus** fly into battle 35% faster.
 
-Time to grow one horse by hand, ignoring hay gathering: Small→Medium is 5 feeds × 15s ≈ **75s**. Medium→Large is 10 feeds × 10s ≈ **100s**. Large→Max is 25 feeds × 5s ≈ **125s**.
+Time to grow one horse by hand, ignoring hay gathering: Small→Medium is 5 feeds × 5s ≈ **25s**. Medium→Large is 10 feeds × 10s ≈ **100s**. Large→Max is 25 feeds × 15s ≈ **375s**.
 
 ```mermaid
 xychart-beta
-    title "Fastest race speed by Fitness (Pegasus)"
+    title "Race speed by Fitness (Pegasus)"
     x-axis "Fitness" [0, 5, 10, 15, 20, 25, 30, 35, 40]
     y-axis "mph" 20 --> 36
-    line [22.5, 27, 27.5, 32, 32.5, 33, 33.5, 34, 34.5]
+    line [23, 27.5, 28, 32.5, 33, 33.5, 34, 34.5, 35]
 ```
 
 ---
@@ -166,7 +172,7 @@ Stablehands also gather hay while the game is closed (counts up to 24h away; the
 
 ## 7. Territory ladder (win condition)
 
-GDD 3.3 said territory is how you win. You conquer the territories **in order**. Re-fighting one you already own is a "skirmish" and pays 25%. The enemy brings your team size ±1 horses (GDD 3.2).
+GDD 3.3 said territory is how you win. You conquer the territories **in order**. Re-fighting one you already own is a "skirmish" and pays 25%. Each territory defends with a **fixed-size army** that doesn't shrink when you bring fewer horses, so a bigger team means better odds and fewer deaths. (It used to be "your team ±1", and playtesters found the last fight was easier with fewer horses.) Later rivals are well fed too (+HP each).
 
 Each territory has a **team size** you must send (it lines up with the pen sizes 5 / 8 / 12 / 16). Conquering **The Glue Factory** (team of 15+) **wins the game**: the battle banner says you conquered it, the clock stops, the run (time + horses) is saved to your Stats, and a **YOU WON THE GAME!** pop-up offers **Play again** or **Keep playing**.
 
@@ -179,13 +185,15 @@ flowchart LR
     T5 -- "conquer it" --> WIN([YOU WIN])
 ```
 
-| # | Territory | Small : Medium : Large | Magic chance | Reward | Team size | Enemy brings |
-|---|---|---|---|---|---|---|
-| 1 | Mudflat Meadow | 8 : 2 : 0 | 10% | $300 | 1–5 | your team ±1 |
-| 2 | Thistle Hollow | 4 : 5 : 1 | 30% | $800 | 1–5 | your team ±1 |
-| 3 | Crooked Creek Ranch | 1 : 5 : 4 | 50% | $2,000 | 5–8 | your team ±1 |
-| 4 | Ironhoof Hills | 0 : 3 : 7 | 70% | $5,000 | 10–12 | your team ±1 |
-| 5 | The Glue Factory | 0 : 1 : 9 | 95% | $15,000 | 15+ | your team ±1 |
+| # | Territory | Small : Medium : Large | Magic chance | Reward | Team size | Rival army | Rival bonus HP |
+|---|---|---|---|---|---|---|---|
+| 1 | Mudflat Meadow | 8 : 2 : 0 | 10% | $300 | 1–5 | 1–2 | +0 |
+| 2 | Thistle Hollow | 4 : 5 : 1 | 30% | $800 | 1–5 | 4–5 | +0 |
+| 3 | Crooked Creek Ranch | 1 : 5 : 4 | 50% | $2,000 | 5–8 | 7–9 | +0 |
+| 4 | Ironhoof Hills | 0 : 3 : 7 | 70% | $5,000 | 10–12 | 12–14 | +1 |
+| 5 | The Glue Factory | 0 : 1 : 9 | 95% | $15,000 | 15+ | 16–20 | +2 |
+
+Tuned with a quick battle simulation (fully fed Large mixed teams): at The Glue Factory, 15 horses win about 1 time in 7, 20 horses win and lose about 5, and 25 horses lose about 1.
 
 Sending every horse you own (at any territory) shows a **"Risk it all?"** pop-up first: *Risk it all*, *Leave one behind* (keeps your weakest home as a witness so you can keep playing), or *Go back*.
 
@@ -204,3 +212,15 @@ flowchart TD
     Stray --> OK
     Buy --> OK
 ```
+
+---
+
+## Achievements
+
+Unlocked once, kept forever (every save slot), shown on the title screen under **Achievements**. Numbers live in `Balance.cs`, the list in `Engine/Core/Achievements.cs`.
+
+| Achievement | How |
+|---|---|
+| Hay Baron | Gather 10,000 hay on one ranch (clicks, stablehands and offline hay all count) |
+| Not a Scratch | Win the game without a single horse dying |
+| Track Tycoon | Win $10,000 in race prizes on one ranch (manual and auto-races) |

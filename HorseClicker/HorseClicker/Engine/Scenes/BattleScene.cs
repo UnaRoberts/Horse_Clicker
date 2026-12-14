@@ -6,8 +6,9 @@ namespace HorseClicker
     /// <summary>
     /// (GDD 3) Battles: pick a team and attack a rival ranch's territory.
     /// Each territory has its own team size (Balance: MinTeam / MaxTeam).
-    /// The enemy brings your team size +/- 1 horses. Horses charge, bite each other
-    /// (Power damage every second) until one side is gone.
+    /// Each territory has a fixed-size rival army (Balance: MinEnemies-MaxEnemies), so more horses = better odds.
+    /// Horses charge and bite each other (Power damage every bite) until one side is gone.
+    /// "Skip >>" fast-forwards the fight (same simulation, just instantly).
     ///   Win  -> LOTS of money, and you conquer the territory.
     ///   Conquering the FINAL territory (The Glue Factory) wins the whole game.
     ///   Fallen horses are gone forever. Click the corpses to sell them for a little money.
@@ -34,6 +35,8 @@ namespace HorseClicker
         private bool wonGame;      // this battle won the whole game
         private bool lostWholeHerd;      // every horse you owned died in this battle
         private bool killedAllDismissed; // player closed the "YOU KILLED ALL YOUR HORSES" pop-up
+        private bool skipping;           // "Skip >>": the rest of the fight is being simulated instantly
+        private readonly List<string> fallenThisBattle = new(); // your horses that died, in order
 
         private static bool IsFinal(int territory) => territory == Balance.Territories.Length - 1;
 
@@ -79,8 +82,8 @@ namespace HorseClicker
             foughtTerritory = chosenTerritory;
             wonGame = false;
 
-            // Enemy size: your team +/- 1
-            int enemyCount = Math.Max(1, team.Count + Random.Shared.Next(-1, 2));
+            // The rival army has its own size: it doesn't shrink when you bring fewer horses
+            int enemyCount = Random.Shared.Next(t.MinEnemies, t.MaxEnemies + 1);
 
             // Big battles: shrink everyone a bit so the field isn't a pile
             int total = team.Count + enemyCount;
@@ -104,15 +107,17 @@ namespace HorseClicker
                     : HorseType.Earth;
                 string name = HorseNames.RandomEnemy(enemyNames);
                 enemyNames.Add(name);
-                BattleHorse enemy = new(type, size, name, false);
+                BattleHorse enemy = new(type, size, name, false, bonusHp: t.EnemyBonusHp);
                 enemy.Scale *= crowdScale;
                 Spawn(enemy, i, enemyCount);
             }
 
             endTimer = 0;
+            fallenThisBattle.Clear();
             noHitTimer = 0;
             reachBoost = 0;
             retreated = false;
+            Tutorial.Done(s, Tutorial.Fought);
             phase = Phase.Fighting;
         }
 
@@ -186,13 +191,22 @@ namespace HorseClicker
                     f.AttackTimer -= deltaTime;
                     if (f.AttackTimer <= 0)
                     {
-                        f.AttackTimer = Balance.AttackInterval;
+                        f.AttackTimer = Balance.AttackInterval(f.Type);
                         target.Hp -= f.Power;
                         target.HitFlash = 1f;
                         noHitTimer = 0;
                         reachBoost = 0;
-                        FloatingText.Spawn($"-{f.Power}", new Vector2(target.Position.X, target.Bounds.Y - 10), new Color(220, 40, 40, 255));
-                        if (target.Dead) target.Die();
+                        if (!skipping) FloatingText.Spawn($"-{f.Power}", new Vector2(target.Position.X, target.Bounds.Y - 10), new Color(220, 40, 40, 255));
+                        if (target.Dead)
+                        {
+                            target.Die();
+                            // Playtest: "Which horses died?? I didn't even see which ones died!"
+                            if (target.IsPlayer)
+                            {
+                                fallenThisBattle.Add(target.Name);
+                                if (!skipping) Toast.Show($"{target.Name} fell!", Toast.Bad);
+                            }
+                        }
                     }
                 }
                 else
@@ -294,6 +308,23 @@ namespace HorseClicker
 
         private bool IsBiting(BattleHorse f) => f.Target != null && !f.Target.Dead && f.InReach(f.Target, reachBoost);
 
+        /// <summary>
+        /// Runs the rest of the fight instantly, in the same small steps as watching it,
+        /// so skipping gives exactly the kind of result you'd have seen.
+        /// </summary>
+        private void SkipToEnd()
+        {
+            skipping = true;
+            const float step = 1f / 60f;
+            for (int i = 0; i < 60 * 60 * 10 && phase == Phase.Fighting; i++) // 10 minutes of fight: never reached
+            {
+                Simulate(step);
+                foreach (BattleHorse f in fighters) f.Update(step);
+            }
+            skipping = false;
+            FloatingText.Clear();
+        }
+
         private void Retreat()
         {
             retreated = true;
@@ -307,15 +338,16 @@ namespace HorseClicker
             won = playerWon;
             wasConquest = playerWon && foughtTerritory == s.TerritoriesConquered;
 
-            // Fallen horses leave the stable forever
+            // Fallen horses leave the stable forever (and go to the graveyard)
             lost = 0;
+            string cause = retreated ? "fell before the retreat" : playerWon ? "fell winning the battle" : "fell in battle";
             foreach (BattleHorse f in fighters.Where(f => f.IsPlayer && f.Dead && f.Owner != null))
             {
-                s.Horses.Remove(f.Owner!);
+                s.RecordDeath(f.Owner!, t.Name, cause);
                 team.Remove(f.Owner!);
                 lost++;
             }
-            s.HorsesLost += lost;
+            s.EnemiesKilled += fighters.Count(f => !f.IsPlayer && f.Dead);
             lostWholeHerd = lost > 0 && s.Horses.Count == 0;
             killedAllDismissed = false;
 
@@ -381,11 +413,15 @@ namespace HorseClicker
             if (phase == Phase.Fighting &&
                 UI.Button(new Rectangle(Game.ScreenWidth - 160, Game.ScreenHeight - 50, 140, 36), "Retreat", true, 20))
                 Retreat();
+            // Playtest: "I wish there was a skip button for the fight"
+            if (phase == Phase.Fighting &&
+                UI.Button(new Rectangle(Game.ScreenWidth - 310, Game.ScreenHeight - 50, 140, 36), "Skip >>", true, 20))
+                SkipToEnd();
         }
 
         private void DrawAftermath(int cx)
         {
-            Rectangle box = new(cx - 250, FieldTop + 6, 500, 110);
+            Rectangle box = new(cx - 270, FieldTop + 6, 540, fallenThisBattle.Count > 0 ? 128 : 110);
             Raylib.DrawRectangleRec(box, new Color(255, 255, 255, 235));
             Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
 
@@ -405,6 +441,23 @@ namespace HorseClicker
                 losses += GameState.Current.NeedsRescue ? " Head Home: a stray pony needs a new owner." : " Head Home to buy a new horse.";
             UI.TextCentered(losses, cx, y, UI.SmallText, Color.Black);
             y += 15;
+            if (fallenThisBattle.Count > 0)
+            {
+                // Who fell, by name (long lists get cut off with "and N more")
+                string names = "";
+                int shown = 0;
+                foreach (string n in fallenThisBattle)
+                {
+                    string next = shown == 0 ? n : names + ", " + n;
+                    string more = fallenThisBattle.Count - shown - 1 > 0 ? $" and {fallenThisBattle.Count - shown - 1} more" : "";
+                    if (Raylib.MeasureText("Fallen: " + next + more, UI.SmallText) > box.Width - 20 && shown > 0) break;
+                    names = next;
+                    shown++;
+                }
+                if (shown < fallenThisBattle.Count) names += $" and {fallenThisBattle.Count - shown} more";
+                UI.TextCentered("Fallen: " + names, cx, y, UI.SmallText, Toast.Bad);
+                y += 15;
+            }
             if (fighters.Any(f => f.Dead && !f.Sold))
                 UI.TextCentered("Click the fallen horses to sell them for a little money.", cx, y, UI.SmallText, UI.Muted);
 
@@ -463,7 +516,7 @@ namespace HorseClicker
                 Raylib.DrawText(locked ? "Conquer the one before it first" : $"Reward: ${pay}{(conquered ? " (skirmish)" : "")}", left + 10, y + 34, UI.SmallText, locked ? UI.Muted : UI.MoneyGreen);
                 Raylib.DrawText(DescribeEnemies(t), left + 10, y + 50, UI.SmallText, UI.Muted);
                 string teamText = IsFinal(i) ? $"Team: {t.TeamSizeText} - win the game!" : $"Team: {t.TeamSizeText}";
-                Raylib.DrawText(teamText, left + 10, y + 66, UI.SmallText, IsFinal(i) && !locked ? Art.UnicornInk : c);
+                Raylib.DrawText(teamText, left + 10, y + 66, UI.SmallText, IsFinal(i) && !locked ? Art.AccentInk : c);
                 DrawEnemyPreview(t, new Rectangle(left + tw - 150, y + 30, 140, th - 36), locked);
             }
 
@@ -521,7 +574,7 @@ namespace HorseClicker
             int teamHp = team.Sum(h => h.MaxHealth), teamPow = team.Sum(h => h.Power);
             Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 8, UI.SmallText, Color.Black);
             bool allIn = team.Count > 0 && team.Count == s.Horses.Count;
-            string enemyText = $"Enemy brings {Math.Max(1, team.Count - 1)}-{team.Count + 1} horses.";
+            string enemyText = $"{chosen.Name} defends with {chosen.EnemyCountText} horses{(chosen.EnemyBonusHp > 0 ? $" (+{chosen.EnemyBonusHp} HP each)" : "")}. More horses = better odds!";
             Raylib.DrawText(enemyText, rx, listBottom + 24, UI.SmallText, UI.Muted);
             Raylib.DrawText(allIn ? (s.Horses.Count == 1 ? "This is your ONLY horse! If it falls, it's gone forever." : "You're sending EVERY horse you own! Fallen horses are gone forever.")
                                   : "Horses that fall in battle are gone forever!", rx, listBottom + 40, UI.SmallText, Toast.Bad);
@@ -533,13 +586,20 @@ namespace HorseClicker
                 : home.Count < chosen.MinTeam ? $"you need at least {chosen.MinTeam} horses (you have {home.Count} at home)"
                 : !sizeOk ? $"pick {chosen.TeamSizeText}"
                 : $"Attack {chosen.Name}";
-            if (UI.Button(new Rectangle(rx, screenH - 84, rw, 70), "FIGHT!", canFight, 40, fightSub))
+            Rectangle fightButton = new(rx, screenH - 84, rw, 70);
+            if (UI.Button(fightButton, "FIGHT!", canFight, 40, fightSub))
             {
                 if (allIn) confirmAllIn = true; // ask first: "Risk it all?"
                 else StartBattle();
             }
 
             if (confirmAllIn) DrawRiskItAll(chosen);
+            else if (Tutorial.Guiding(s, Tutorial.Battle, Tutorial.Fought) && home.Count >= chosen.MinTeam)
+            {
+                // Tutorial "click here" pointers until your first battle: pick a team -> FIGHT!
+                if (canFight) Tutorial.Point(fightButton, "Click FIGHT!");
+                else if (team.Count == 0) Tutorial.Point(new Rectangle(rx + rw - 110, 66, 110, 26), "Pick your team");
+            }
         }
 
         /// <summary>
@@ -582,7 +642,7 @@ namespace HorseClicker
                     break;
                 }
                 UI.PictureFit(Art.HorseTexture(type), new Rectangle(card.X + 20, card.Y + 8, cardW - 40, 72), Art.HorseInk(type));
-                UI.TextCentered(type.ToString(), (int)(card.X + cardW / 2), (int)card.Y + 84, 20, Color.Black);
+                UI.TextCentered(type.Label(), (int)(card.X + cardW / 2), (int)card.Y + 84, 20, Color.Black);
                 UI.TextCentered($"${Balance.HorsePrice(type)}", (int)(card.X + cardW / 2), (int)card.Y + 106, 20, UI.MoneyGreen);
             }
 
@@ -636,7 +696,7 @@ namespace HorseClicker
         {
             string[] sizes = { "Small", "Medium", "Large" };
             int most = Array.IndexOf(t.SizeWeights, t.SizeWeights.Max());
-            string magic = t.MagicChance < 0.25f ? "mostly Earth" : t.MagicChance < 0.6f ? "some magic" : "lots of magic";
+            string magic = t.MagicChance < 0.25f ? "mostly plain horses" : t.MagicChance < 0.6f ? "some magic" : "lots of magic";
             return $"Enemies: mostly {sizes[most]}, {magic}";
         }
 

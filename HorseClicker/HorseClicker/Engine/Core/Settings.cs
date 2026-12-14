@@ -13,6 +13,7 @@ namespace HorseClicker
         public static bool ShowFps;
         public static bool Autosave = true;
         public static bool ConfirmSell = true;
+        public static bool Tutorials = true; // new games start with the tutorial pop-ups
 
         public static string SettingsPath => Path.Combine(SaveButton.SaveFolder, "settings.txt");
 
@@ -33,6 +34,7 @@ namespace HorseClicker
                         case "showFps": ShowFps = on; break;
                         case "autosave": Autosave = on; break;
                         case "confirmSell": ConfirmSell = on; break;
+                        case "tutorials": Tutorials = on; break;
                     }
                 }
             }
@@ -53,6 +55,7 @@ namespace HorseClicker
                     $"showFps: {ShowFps}",
                     $"autosave: {Autosave}",
                     $"confirmSell: {ConfirmSell}",
+                    $"tutorials: {Tutorials}",
                 });
             }
             catch (Exception e)

@@ -24,6 +24,9 @@ namespace HorseClicker
         private bool showVictory;
         private float victoryDelay;                 // counts up after the winning battle
         private const float VictoryDelaySeconds = 2f; // let the "conquered" banner show first
+        private bool paused;               // Esc: pause menu (the game stops ticking)
+        private bool showGraveyard;        // the graveyard window (from the pause menu or the sidebar's "Dead" row)
+        private float graveScroll;
 
         public Game()
         {
@@ -31,6 +34,7 @@ namespace HorseClicker
             Art.LoadAll();
             Settings.Load();
             RunHistory.Load();
+            Achievements.Load();
             SaveSlots.MigrateOldSave(); // an old single save.txt becomes slot 1
             Settings.ApplyFullscreen();
 
@@ -45,6 +49,7 @@ namespace HorseClicker
             GameState.Current = state;
             Toast.Clear();
             FloatingText.Clear();
+            Tutorial.Reset();
 
             // Fresh scenes so nothing from an older game (picked horses, old races) hangs around
             scenes = new SceneManager();
@@ -53,6 +58,8 @@ namespace HorseClicker
 
             showVictory = false;
             victoryDelay = 0;
+            paused = false;
+            showGraveyard = false;
             autosaveTimer = AutosaveSeconds;
             onTitle = false;
         }
@@ -97,6 +104,7 @@ namespace HorseClicker
             RestartGameButton.Restart(); // wipes the slot's old save, makes a new GameState
             GameState.Current.RanchName = ranchName;
             GameState.Current.RunNumber = RunHistory.StartNewRun();
+            GameState.Current.TutorialsOff = !Settings.Tutorials; // Settings > Tutorials
             StartPlaying(GameState.Current);
             Toast.Show($"Welcome to {ranchName}! Buy your first horse ->", Toast.Good);
             SaveButton.Save(GameState.Current);
@@ -106,9 +114,12 @@ namespace HorseClicker
         private void ReturnToTitle()
         {
             scenes.CurrentScene.OnExit(); // e.g. a battle in progress counts as a retreat
+            paused = false;
+            showGraveyard = false;
             SaveButton.Save(GameState.Current);
             Toast.Clear();
             FloatingText.Clear();
+            Tutorial.Reset(); // an unread tutorial pop-up shows again next time
             onTitle = true;
             title.Refresh();
         }
@@ -128,7 +139,26 @@ namespace HorseClicker
             }
 
             GameState state = GameState.Current;
+
+            // Keyboard: Ctrl+S saves, Esc pauses (or closes the graveyard / pause menu)
+            bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+            if (ctrl && Raylib.IsKeyPressed(KeyboardKey.S))
+                SaveButton.Save(state, announce: true);
+            if (Raylib.IsKeyPressed(KeyboardKey.Escape) && !showVictory)
+            {
+                if (Tutorial.IsShowing && !paused && !showGraveyard) Tutorial.Dismiss(state); // Esc = "Got it!"
+                else if (showGraveyard) showGraveyard = false;
+                else paused = !paused;
+            }
+            if (sidebar.GraveyardRequested)
+            {
+                sidebar.GraveyardRequested = false;
+                OpenGraveyard();
+            }
+            if (paused || showGraveyard) return; // everything stands still (the run clock too)
+
             state.Tick(deltaTime);
+            Achievements.Check(state);
 
             // You won! Show the big pop-up a moment after the winning battle ends
             if (state.HasWon && !state.HasSeenVictory && !showVictory)
@@ -138,7 +168,11 @@ namespace HorseClicker
             }
 
             if (showVictory) return; // the pop-up blocks everything else
-            if (state.AutoRace.NeedsDecision) return; // so does "your auto-racer is exhausted"
+            if (state.AutoRaceNeedingDecision != null) return; // so does "your auto-racer is exhausted"
+
+            // New-game tutorials: a pop-up the first time something comes up (it blocks the game until closed)
+            Tutorial.Check(state, scenes.CurrentId);
+            if (Tutorial.IsShowing) return;
 
             sidebar.Update(deltaTime);
             scenes.Update(deltaTime); // update the current scene
@@ -162,8 +196,9 @@ namespace HorseClicker
         public void Draw()
         {
             UI.BeginFrameCursor();
+            Tutorial.BeginFrame(); // scenes ask for this frame's "click here" pointers while they draw
             // Pop-ups switch this on for themselves each frame. The victory and "exhausted" pop-ups block the whole game.
-            UI.Blocked = !onTitle && (showVictory || GameState.Current.AutoRace.NeedsDecision);
+            UI.Blocked = !onTitle && (showVictory || paused || showGraveyard || GameState.Current.AutoRaceNeedingDecision != null || Tutorial.IsShowing);
 
             if (onTitle)
             {
@@ -179,9 +214,13 @@ namespace HorseClicker
             sidebar.Draw();
             FloatingText.Draw();
             Toast.Draw(scenes.CurrentScene.ToastCenterX);
+            if (!UI.Blocked) Tutorial.DrawPointers(); // on top of the toasts so they're never hidden
 
             if (showVictory) DrawVictory();
-            else if (GameState.Current.AutoRace.NeedsDecision) DrawExhausted();
+            else if (GameState.Current.AutoRaceNeedingDecision is AutoRace tired && !paused && !showGraveyard) DrawExhausted(tired);
+            else if (Tutorial.IsShowing && !paused && !showGraveyard) Tutorial.Draw(GameState.Current);
+            if (showGraveyard) DrawGraveyard();
+            else if (paused) DrawPause();
             if (Settings.ShowFps) Raylib.DrawFPS(Game.ScreenWidth - 90, Game.ScreenHeight - 24);
             UI.ApplyCursor();
 
@@ -202,10 +241,9 @@ namespace HorseClicker
         /// The auto-racer finished a race but no stablehand could bring its snack (none hired, or not enough hay).
         /// Pull it out, or keep racing it exhausted: every exhausted race has a 50% chance it dies.
         /// </summary>
-        private void DrawExhausted()
+        private void DrawExhausted(AutoRace auto)
         {
             GameState s = GameState.Current;
-            AutoRace auto = s.AutoRace;
             Horse? horse = auto.Horse;
             if (horse == null) return;
             UI.Blocked = false; // this pop-up's own buttons must work
@@ -234,6 +272,80 @@ namespace HorseClicker
                 auto.KeepRacing();
         }
 
+        // ------------------------------------------------------------------ pause menu (Esc)
+        private void DrawPause()
+        {
+            UI.Blocked = false; // this pop-up's own buttons must work
+            int w = Game.ScreenWidth, h = Game.ScreenHeight, cx = w / 2;
+            Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
+            Rectangle box = new(cx - 170, h / 2 - 190, 340, 380);
+            Raylib.DrawRectangleRec(box, UI.Paper);
+            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+
+            int y = (int)box.Y + 20;
+            UI.TextCentered("Paused", cx, y, 40, Color.Black); y += 48;
+            UI.TextCentered("Esc: resume    Ctrl+S: save", cx, y, UI.SmallText, UI.Muted); y += 26;
+
+            int bw = 260, bh = 50, bx = cx - bw / 2;
+            if (UI.Button(new Rectangle(bx, y, bw, bh), "Resume", true, 30)) paused = false;
+            y += bh + 10;
+            if (UI.Button(new Rectangle(bx, y, bw, bh), "Save", true, 30)) SaveButton.Save(GameState.Current, announce: true);
+            y += bh + 10;
+            if (UI.Button(new Rectangle(bx, y, bw, bh), "Graveyard", true, 30, $"{GameState.Current.Graveyard.Count} fallen")) OpenGraveyard();
+            y += bh + 10;
+            if (UI.Button(new Rectangle(bx, y, bw, bh), "Main Menu", true, 30, "saves first")) ReturnToTitle();
+        }
+
+        // ------------------------------------------------------------------ graveyard
+        private void OpenGraveyard()
+        {
+            showGraveyard = true;
+            graveScroll = 0;
+        }
+
+        /// <summary> Every horse that died on this ranch: name, type, size, where and how. Newest first. </summary>
+        private void DrawGraveyard()
+        {
+            UI.Blocked = false; // this window's own buttons must work
+            GameState s = GameState.Current;
+            int w = Game.ScreenWidth, h = Game.ScreenHeight, cx = w / 2;
+            Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
+            Rectangle box = new(cx - 400, 40, 800, h - 80);
+            Raylib.DrawRectangleRec(box, UI.Paper);
+            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+
+            int y = (int)box.Y + 16;
+            UI.TextCentered("The Graveyard", cx, y, 40, Color.Black); y += 46;
+            string sub = s.Graveyard.Count == 0 ? "Nobody has died on this ranch. Yet."
+                : $"{s.Graveyard.Count} horse{(s.Graveyard.Count == 1 ? "" : "s")} lost on {s.RanchName}. So sad.";
+            UI.TextCentered(sub, cx, y, 20, UI.Muted); y += 34;
+
+            // Tombstones (stone crosses), newest first
+            const int cols = Gravestone.Columns, cardH = Gravestone.Height, gap = 14;
+            int cardW = ((int)box.Width - 40 - gap * (cols - 1)) / cols;
+            int listTop = y;
+            Rectangle list = new(box.X + 20, listTop, box.Width - 40, box.Y + box.Height - 70 - listTop);
+            List<FallenHorse> graves = Enumerable.Reverse(s.Graveyard).ToList();
+            int rows = (graves.Count + cols - 1) / cols;
+            if (Input.IsOver(list)) graveScroll -= Input.Wheel * 30;
+            graveScroll = Math.Clamp(graveScroll, 0, MathF.Max(0, rows * (cardH + gap) - list.Height));
+
+            UI.BeginClip(list);
+            for (int i = 0; i < graves.Count; i++)
+            {
+                FallenHorse g = graves[i];
+                int x = (int)list.X + (i % cols) * (cardW + gap);
+                int cy = (int)(listTop + (i / cols) * (cardH + gap) - graveScroll);
+                if (cy + cardH < list.Y || cy > list.Y + list.Height) continue;
+
+                Gravestone.Draw(g, x, cy, cardW);
+            }
+            UI.EndClip();
+
+            if (UI.Button(new Rectangle(cx - 90, box.Y + box.Height - 56, 180, 42), "Close", true, 20))
+                showGraveyard = false;
+        }
+
         // (GDD 1.2 step 5) "Repeat until you've won all battles"
         private void DrawVictory()
         {
@@ -257,7 +369,7 @@ namespace HorseClicker
             Run? best = RunHistory.Best(1).FirstOrDefault();
             bool newBest = best != null && Math.Abs(best.Seconds - s.RunSeconds) < 0.5;
             UI.TextCentered($"Your time: {UI.Time(s.RunSeconds)}", cx, y, 30, UI.MoneyGreen); y += 34;
-            UI.TextCentered(newBest ? "NEW PERSONAL BEST!" : best != null ? $"Best: {UI.Time(best.Seconds)}" : "", cx, y, UI.SmallText, newBest ? Art.UnicornInk : UI.Muted); y += 20;
+            UI.TextCentered(newBest ? "NEW PERSONAL BEST!" : best != null ? $"Best: {UI.Time(best.Seconds)}" : "", cx, y, UI.SmallText, newBest ? Art.AccentInk : UI.Muted); y += 20;
 
             string[] stats =
             {

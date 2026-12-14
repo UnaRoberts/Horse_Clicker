@@ -3,123 +3,156 @@
 namespace HorseClicker
 {
     /// <summary>
-    /// The panel on the right of the Home screen (from the mockup): tabs for
-    /// Horses (buy / sell), Stablehands (automation) and Farm (hay upgrades).
+    /// The panel on the right of the Home screen: one long scrolling list with sections for
+    /// buying horses, farm upgrades, stablehands, and the horses you own (buy / sell).
+    /// Scroll it with the mouse wheel anywhere over the panel.
     /// </summary>
     public class Store : DrawableGameComponent
     {
         public const int Width = 280;
+        private const int Pad = 14;          // space on the left and right of the content
+        private const int SectionGap = 22;   // space between sections
 
-        private enum Tab { Horses, Stablehands, Farm }
-        private Tab tab = Tab.Horses;
-        private float scroll; // for the horse list
+        private float scroll;
+        private float contentHeight;
         private Horse? confirmSell;
         private float confirmTimer;
+        private float confirmSellAllTimer; // "Sell all" needs a second click within 3s (always, it's a big one)
 
         public override void Update(float deltaTime)
         {
             confirmTimer = MathF.Max(0, confirmTimer - deltaTime);
+            confirmSellAllTimer = MathF.Max(0, confirmSellAllTimer - deltaTime);
         }
 
         private static int PanelX => Game.ScreenWidth - Width;
+
+        // For the tutorial's "click here" pointers. Updated every frame as the panel scrolls.
+        /// <summary> The "buy" button of the cheapest horse. </summary>
+        public static Rectangle FirstHorseButton { get; private set; } = new(Game.ScreenWidth - Width + Pad, 40, Width - Pad * 2, 58);
+        /// <summary> The pen upgrade button in the Farm section. </summary>
+        public static Rectangle PenButton { get; private set; } = new(Game.ScreenWidth - Width + Pad, 380, Width - Pad * 2, 50);
+        public static bool FirstHorseButtonVisible => IsOnScreen(FirstHorseButton);
+        public static bool PenButtonVisible => IsOnScreen(PenButton);
+        /// <summary> Where to point "scroll up/down" when a button is scrolled out of view: the top or bottom edge of the panel. </summary>
+        public static Rectangle ScrollHintFor(Rectangle target) =>
+            target.Y < 0 ? new(PanelX, 0, Width, 40) : new(PanelX, Game.ScreenHeight - 40, Width, 40);
+        public static string ScrollWord(Rectangle target) => target.Y < 0 ? "up" : "down";
+        private static bool IsOnScreen(Rectangle r) => r.Y >= 0 && r.Y + r.Height <= Game.ScreenHeight;
 
         public override void Draw()
         {
             int x = PanelX;
             int screenH = Game.ScreenHeight;
+            Rectangle panel = new(x, 0, Width, screenH);
 
-            Raylib.DrawRectangle(x, 0, Width, screenH, Color.White);
+            Raylib.DrawRectangleRec(panel, Color.White);
             Raylib.DrawLine(x, 0, x, screenH, Color.Black);
 
-            DrawTabs(x);
+            if (Input.IsOver(panel) && !UI.Blocked) scroll -= Input.Wheel * 40;
+            scroll = Math.Clamp(scroll, 0, MathF.Max(0, contentHeight - screenH));
 
-            switch (tab)
+            UI.BeginClip(panel);
+            int top = (int)(12 - scroll);
+            int y = top;
+            int cx = x + Pad;
+            y = DrawBuySection(cx, y) + SectionGap;
+            y = DrawFarmSection(cx, y) + SectionGap;
+            y = DrawStablehandsSection(cx, y) + SectionGap;
+            y = DrawOwnedSection(cx, y) + 12;
+            UI.EndClip();
+            contentHeight = y - top + 12;
+
+            // Scrollbar, only when there's more than fits
+            if (contentHeight > screenH)
             {
-                case Tab.Horses: DrawHorsesTab(x + 14, 56); break;
-                case Tab.Stablehands: DrawStablehandsTab(x + 14, 56); break;
-                case Tab.Farm: DrawFarmTab(x + 14, 56); break;
+                float barH = MathF.Max(30, screenH * screenH / contentHeight);
+                float barY = (screenH - barH) * scroll / (contentHeight - screenH);
+                Raylib.DrawRectangleRec(new Rectangle(x + Width - 6, barY + 2, 4, barH - 4), new Color(170, 170, 170, 255));
             }
         }
 
-        private void DrawTabs(int x)
+        /// <summary> Section title with a line under it, like the old tab underline. Returns y below it. </summary>
+        private static int SectionHeader(string title, int x, int y)
         {
-            string[] names = { "Horses", "Hands", "Farm" };
-            int tabW = Width / names.Length;
-            for (int i = 0; i < names.Length; i++)
-            {
-                Rectangle r = new(x + i * tabW, 0, tabW, 40);
-                bool active = (int)tab == i;
-                bool hover = Input.IsOver(r);
-                if (hover) UI.ShowHandCursor();
-                Raylib.DrawRectangleRec(r, active ? Color.White : hover ? UI.Hover : new Color(245, 245, 245, 255));
-                UI.TextCentered(names[i], (int)(r.X + tabW / 2), 11, 20, active ? Color.Black : UI.Muted);
-                if (active) Raylib.DrawRectangle((int)r.X + 14, 34, tabW - 28, 3, Color.Black); // underline like the mockup
-                if (i > 0) Raylib.DrawLine((int)r.X, 0, (int)r.X, 40, Color.Black);
-                if (Input.ClickedOn(r)) { tab = (Tab)i; scroll = 0; }
-            }
-            Raylib.DrawLine(x, 40, x + Width, 40, Color.Black);
+            int w = Width - Pad * 2;
+            Raylib.DrawText(title, x, y, 20, Color.Black);
+            Raylib.DrawRectangle(x, y + 23, w, 2, Color.Black);
+            return y + 32;
         }
 
-        // ------------------------------------------------------------------ Horses
+        // ------------------------------------------------------------------ Buy horses
         private static readonly (HorseType Type, string Blurb)[] ForSale =
         {
-            (HorseType.Earth, $"Cheap - eats {Balance.HayPerFeed(HorseType.Earth)} hay"),
-            (HorseType.Unicorn, $"Hits hard - eats {Balance.HayPerFeed(HorseType.Unicorn)} hay"),
-            (HorseType.Pegasus, $"Fast + tough - eats {Balance.HayPerFeed(HorseType.Pegasus)} hay"),
+            (HorseType.Earth, $"Most health - eats {Balance.HayPerFeed(HorseType.Earth)} hay"),
+            (HorseType.Unicorn, $"Hits hardest - eats {Balance.HayPerFeed(HorseType.Unicorn)} hay"),
+            (HorseType.Pegasus, $"Fastest - eats {Balance.HayPerFeed(HorseType.Pegasus)} hay"),
+            (HorseType.Alicorn, $"Glass cannon - eats {Balance.HayPerFeed(HorseType.Alicorn)} hay"),
         };
 
-        private void DrawHorsesTab(int x, int y)
+        private static int DrawBuySection(int x, int y)
         {
             GameState s = GameState.Current;
-            int w = Width - 28;
+            int w = Width - Pad * 2;
+            y = SectionHeader("Buy a horse", x, y);
 
-            Raylib.DrawText("Buy a horse", x, y, 20, Color.Black);
-            y += 26;
-
-            foreach (var (type, blurb) in ForSale)
+            for (int i = 0; i < ForSale.Length; i++)
             {
+                var (type, blurb) = ForSale[i];
                 int price = Balance.HorsePrice(type);
                 bool canBuy = !s.PenFull && s.Money >= price;
                 Rectangle r = new(x, y, w, 58);
+                if (i == 0) FirstHorseButton = r;
 
                 if (UI.Button(r, "", canBuy))
                     s.TryBuyHorse(type);
 
                 UI.PictureFit(Art.HorseTexture(type), new Rectangle(x + 6, y + 6, 66, 46), canBuy ? Art.HorseInk(type) : UI.Muted);
-                Raylib.DrawText(type.ToString(), x + 80, y + 8, 20, canBuy ? Color.Black : UI.Muted);
+                Raylib.DrawText(type.Label(), x + 80, y + 8, 20, canBuy ? Color.Black : UI.Muted);
                 Raylib.DrawText(blurb, x + 80, y + 32, UI.SmallText, UI.Muted);
                 string priceText = s.PenFull ? "Pen full" : $"${price}";
                 int pw = Raylib.MeasureText(priceText, 20);
                 Raylib.DrawText(priceText, x + w - pw - 8, y + 8, 20, s.PenFull ? Toast.Bad : canBuy ? UI.MoneyGreen : UI.Muted);
                 y += 64;
             }
+            return y - 6;
+        }
 
-            y += 8;
-            Raylib.DrawText($"Your horses ({s.Horses.Count}/{s.PenCapacity})", x, y, 20, Color.Black);
-            y += 28;
+        // ------------------------------------------------------------------ Your horses
+        private int DrawOwnedSection(int x, int y)
+        {
+            GameState s = GameState.Current;
+            int w = Width - Pad * 2;
+            y = SectionHeader($"Your horses {s.Horses.Count}/{s.PenCapacity}", x, y);
 
-            // Scrollable list
-            int listTop = y;
-            int listBottom = Game.ScreenHeight - 10;
-            int rowH = 46;
-            Rectangle listArea = new(x, listTop, w, listBottom - listTop);
-            if (Input.IsOver(listArea)) scroll -= Input.Wheel * 30;
-            float maxScroll = MathF.Max(0, s.Horses.Count * rowH - listArea.Height);
-            scroll = Math.Clamp(scroll, 0, maxScroll);
+            // Sell every horse at home in one go (auto-racers are away, so they stay). Always asks twice.
+            List<Horse> home = s.HorsesHome;
+            bool confirmingAll = confirmSellAllTimer > 0;
+            Rectangle sellAll = new(x + w - 74, y - 30, 74, 24);
+            if (UI.Button(sellAll, confirmingAll ? "Sure?" : "Sell all", home.Count > 0, UI.SmallText, selected: confirmingAll))
+            {
+                if (confirmingAll) { s.SellAllHorses(); confirmSellAllTimer = 0; }
+                else confirmSellAllTimer = 3f;
+            }
+            if (Input.IsOver(sellAll) && home.Count > 0)
+            {
+                Raylib.DrawText($"+${home.Sum(h => h.SellPrice)} for {home.Count}", x, y, UI.SmallText, UI.MoneyGreen);
+                y += 16;
+            }
 
             if (s.Horses.Count == 0)
             {
                 Raylib.DrawText("No horses yet!", x, y, UI.SmallText, UI.Muted);
-                return;
+                return y + 16;
             }
 
-            UI.BeginClip(new Rectangle(listArea.X, listArea.Y, listArea.Width + 2, listArea.Height));
+            const int rowH = 46;
             Horse? toSell = null;
-            for (int i = 0; i < s.Horses.Count; i++)
+            foreach (Horse h in s.Horses)
             {
-                Horse h = s.Horses[i];
-                int ry = (int)(listTop + i * rowH - scroll);
-                if (ry + rowH < listTop || ry > listBottom) continue;
+                int ry = y;
+                y += rowH;
+                if (ry + rowH < 0 || ry > Game.ScreenHeight) continue;
 
                 Raylib.DrawRectangleLines(x, ry, w, rowH - 4, new Color(180, 180, 180, 255));
                 UI.PictureFit(h.Texture, new Rectangle(x + 4, ry + 4, 44, rowH - 12), h.Tint);
@@ -132,28 +165,26 @@ namespace HorseClicker
                 bool confirming = confirmSell == h && confirmTimer > 0;
                 bool away = s.IsAway(h); // auto-racing horses can't be sold
                 bool clicked = UI.Button(sell, away ? "Racing" : confirming ? "Sure?" : "Sell", !away, UI.SmallText, away ? "away" : UI.Money(h.SellPrice), selected: confirming);
-                if (clicked && Input.IsOver(listArea))
+                if (clicked && IsOnScreen(sell))
                 {
                     if (confirming || !Settings.ConfirmSell) toSell = h;
                     else { confirmSell = h; confirmTimer = 3f; }
                 }
             }
-            UI.EndClip();
 
             if (toSell != null) s.SellHorse(toSell);
+            return y;
         }
 
         // ------------------------------------------------------------------ Stablehands
-        private static void DrawStablehandsTab(int x, int y)
+        private static int DrawStablehandsSection(int x, int y)
         {
             GameState s = GameState.Current;
             int w = Width - 28;
             int tier = s.StablehandTier;
 
-            Raylib.DrawText("Stablehands", x, y, 20, Color.Black);
-            y += 26;
-            Wrap("They gather hay and feed hungry horses for you, even while you're racing.", x, y, w);
-            y += 40;
+            y = SectionHeader("Stablehands", x, y);
+            y = Wrap("They gather hay and feed hungry horses for you, even while you're racing.", x, y, w) + 8;
 
             Raylib.DrawText($"Hired: {s.Stablehands.Count}/{Balance.MaxStablehands}", x, y, 20, Color.Black);
             y += 26;
@@ -189,16 +220,16 @@ namespace HorseClicker
             Raylib.DrawText($"Total: {s.HayPerSecond:0.##} hay per second", x, y, UI.SmallText, Color.Black);
             y += 14;
             Raylib.DrawText("Tip: they skip horses at max fitness.", x, y, UI.SmallText, UI.Muted);
+            return y + 14;
         }
 
         // ------------------------------------------------------------------ Farm
-        private static void DrawFarmTab(int x, int y)
+        private static int DrawFarmSection(int x, int y)
         {
             GameState s = GameState.Current;
             int w = Width - 28;
 
-            Raylib.DrawText("Farm upgrades", x, y, 20, Color.Black);
-            y += 30;
+            y = SectionHeader("Farm upgrades", x, y);
 
             long fork = s.NextPitchforkCost;
             if (UI.Button(new Rectangle(x, y, w, 50), $"Pitchfork (+{s.HayPerClick}/click)", fork >= 0 && s.Money >= fork, 20,
@@ -207,12 +238,15 @@ namespace HorseClicker
             y += 58;
 
             long pen = s.NextPenCost;
-            if (UI.Button(new Rectangle(x, y, w, 50), $"Pen (fits {s.PenCapacity})", pen >= 0 && s.Money >= pen, 20,
+            PenButton = new Rectangle(x, y, w, 50);
+            if (UI.Button(PenButton, $"Pen (fits {s.PenCapacity})", pen >= 0 && s.Money >= pen, 20,
                     pen >= 0 ? $"${pen} -> fits {Balance.PenCapacity[s.PenLevel + 1]} horses" : "Biggest pen around"))
                 s.UpgradePen();
+            return y + 50;
         }
 
-        private static void Wrap(string text, int x, int y, int maxWidth)
+        /// <summary> Word-wrapped small grey text. Returns the y below the last line. </summary>
+        private static int Wrap(string text, int x, int y, int maxWidth)
         {
             string line = "";
             foreach (string word in text.Split(' '))
@@ -226,7 +260,8 @@ namespace HorseClicker
                 }
                 else line = attempt;
             }
-            if (line.Length > 0) Raylib.DrawText(line, x, y, UI.SmallText, UI.Muted);
+            if (line.Length > 0) { Raylib.DrawText(line, x, y, UI.SmallText, UI.Muted); y += 15; }
+            return y;
         }
     }
 }

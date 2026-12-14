@@ -42,25 +42,33 @@ public static class SaveButton
             sb.AppendLine($"stableHandTier: {s.StablehandTier}");
             sb.AppendLine($"territoriesConquered: {s.TerritoriesConquered}");
             sb.AppendLine($"hasSeenVictory: {s.HasSeenVictory}");
+            sb.AppendLine($"tutorialsOff: {s.TutorialsOff}");
+            sb.AppendLine($"tutorials: {string.Join(",", s.TutorialFlags)}");
             sb.AppendLine($"racesRun: {s.RacesRun}");
             sb.AppendLine($"racesWon: {s.RacesWon}");
             sb.AppendLine($"battlesWon: {s.BattlesWon}");
             sb.AppendLine($"battlesLost: {s.BattlesLost}");
             sb.AppendLine($"horsesLost: {s.HorsesLost}");
             sb.AppendLine($"horsesBought: {s.HorsesBought}");
+            sb.AppendLine($"enemiesKilled: {s.EnemiesKilled}");
+            sb.AppendLine($"totalHayGathered: {s.TotalHayGathered.ToString("0.#", inv)}");
+            sb.AppendLine($"raceEarnings: {s.RaceEarnings}");
             sb.AppendLine($"totalEarned: {s.TotalEarned}");
             sb.AppendLine($"runSeconds: {s.RunSeconds.ToString("0.#", inv)}");
             sb.AppendLine($"runNumber: {s.RunNumber}");
             sb.AppendLine($"leaguesWon: {string.Join(",", s.LeaguesWon.Select(w => w ? 1 : 0))}");
-            if (s.AutoRace.Horse != null)
-            {
-                // which horse (its line number among the horse: lines below), league, and its auto-race totals
-                sb.AppendLine($"autoRace: {s.Horses.IndexOf(s.AutoRace.Horse)}|{s.AutoRace.League}|{s.AutoRace.Races}|{s.AutoRace.Earned}|{s.AutoRace.Exhausted}");
-            }
+            // one line per busy auto-race slot: which horse (its line number among the horse: lines below),
+            // league, its auto-race totals, and sprint mode + how many sprint races it has run
+            foreach (AutoRace a in s.AutoRaces)
+                if (a.Horse != null)
+                    sb.AppendLine($"autoRace: {s.Horses.IndexOf(a.Horse)}|{a.League}|{a.Races}|{a.Earned}|{a.Exhausted}|{a.Sprint}|{a.SprintRaces}");
             sb.AppendLine($"lastSaved: {DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
             // one line per horse:  horse: Name|Type|Size|Fitness
             foreach (Horse h in s.Horses)
                 sb.AppendLine($"horse: {h.Name.Replace("|", "")}|{h.Type}|{h.Size}|{h.Fitness}");
+            // one line per dead horse:  grave: Name|Type|Size|Fitness|Place|Cause|RunSeconds
+            foreach (FallenHorse g in s.Graveyard)
+                sb.AppendLine($"grave: {g.Name.Replace("|", "")}|{g.Type}|{g.Size}|{g.Fitness}|{g.Place.Replace("|", "")}|{g.Cause.Replace("|", "")}|{g.RunSeconds.ToString("0.#", inv)}");
 
             Directory.CreateDirectory(SaveSlots.Folder);
             // Write to a temp file first so a crash mid-save can't wreck the old save

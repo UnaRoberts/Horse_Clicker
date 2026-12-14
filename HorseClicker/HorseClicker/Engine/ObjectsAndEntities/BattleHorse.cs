@@ -22,7 +22,7 @@ namespace HorseClicker
         public float AttackTimer;
         public BattleHorse? Target; // who it's going after
         public float HitFlash;       // > 0 right after getting hit
-        public float Speed => Balance.BattleMoveSpeed * (Type == HorseType.Pegasus ? Balance.PegasusMoveBonus : 1f);
+        public float Speed => Balance.BattleMoveSpeed * (Balance.HasWings(Type) ? Balance.PegasusMoveBonus : 1f);
 
         private readonly Color ink;
 
@@ -95,6 +95,12 @@ namespace HorseClicker
             Position = basePos;
 
             if (!Dead) DrawHealth();
+            else if (IsPlayer)
+            {
+                // Your fallen horses keep their name tag, so you can see who died
+                Rectangle b = Bounds;
+                UI.TextCentered(Name, (int)(b.X + b.Width / 2), (int)(b.Y + b.Height + 2), UI.SmallText, new Color(120, 120, 120, 255));
+            }
         }
 
         private void DrawHealth()

@@ -1,5 +1,8 @@
 ﻿namespace HorseClicker
 {
+    /// <summary> A horse that died, for the graveyard. Place = territory or league, Cause = how. RunSeconds = run clock when it died. </summary>
+    public record FallenHorse(string Name, HorseType Type, HorseSize Size, int Fitness, string Place, string Cause, double RunSeconds);
+
     /// <summary>
     /// Everything about the player's progress: money, hay, horses, upgrades, territory.
     /// There is exactly one at a time: GameState.Current. Restarting the game just makes a new one.
@@ -26,16 +29,27 @@
 
         // Auto-race: unlocks when you've won every league once (index = Balance.Leagues)
         public readonly bool[] LeaguesWon = new bool[Balance.Leagues.Length];
-        public readonly AutoRace AutoRace = new();
+        // One auto-race slot per league (index = Balance.Leagues), so up to 3 horses can auto-race at once
+        public readonly AutoRace[] AutoRaces = Enumerable.Range(0, Balance.Leagues.Length).Select(i => new AutoRace(i)).ToArray();
 
         public int TerritoriesConquered; // 0..5. Conquer them all to win.
         public double RunSeconds;        // play time since New Game (stops when you win)
         public int RunNumber;            // which New Game this is: run #001, #002... (0 = old save)
         public bool HasSeenVictory;
 
+        // Tutorials (see Tutorial.cs): which pop-ups were seen / steps done on THIS ranch, and "Skip tutorials"
+        public readonly HashSet<string> TutorialFlags = new();
+        public bool TutorialsOff;
+
         // Fun stats
         public int RacesRun, RacesWon, BattlesWon, BattlesLost, HorsesLost, HorsesBought;
+        public int EnemiesKilled;       // rival horses your horses have killed in battle
         public long TotalEarned;
+        public double TotalHayGathered; // every hay you got (clicks, stablehands, offline), for the "Hay Baron" achievement
+        public long RaceEarnings;       // prize money from races (manual + auto), for "Track Tycoon"
+
+        // Every horse that died on this ranch (newest last)
+        public readonly List<FallenHorse> Graveyard = new();
 
         // Raised when a stablehand feeds a horse, so the pen can show hay flying over
         public event Action<int, Horse>? StablehandFed;
@@ -48,8 +62,12 @@
         public bool AutoRaceUnlocked => LeaguesWon.All(w => w);
         public int LeaguesWonCount => LeaguesWon.Count(w => w);
 
-        /// <summary> The auto-racer is "away": not in the pen, and can't race, battle or be sold. </summary>
-        public bool IsAway(Horse h) => AutoRace.Horse == h;
+        /// <summary> Auto-racers are "away": not in the pen, and can't race, battle or be sold. </summary>
+        public bool IsAway(Horse h) => AutoRaces.Any(a => a.Horse == h);
+        public AutoRace? AutoRaceOf(Horse h) => AutoRaces.FirstOrDefault(a => a.Horse == h);
+        public int AutoRacersCount => AutoRaces.Count(a => a.Active);
+        /// <summary> The first auto-racer waiting on the "exhausted" pop-up (null = none). </summary>
+        public AutoRace? AutoRaceNeedingDecision => AutoRaces.FirstOrDefault(a => a.NeedsDecision);
         public List<Horse> HorsesHome => Horses.Where(h => !IsAway(h)).ToList();
         public float HayPerSecond => Stablehands.Count * Balance.StablehandHayPerSecond[StablehandTier];
 
@@ -64,7 +82,8 @@
             foreach (Horse h in Horses)
                 h.TickTimers(deltaTime);
 
-            AutoRace.Update(this, deltaTime);
+            foreach (AutoRace auto in AutoRaces)
+                auto.Update(this, deltaTime);
 
             // Stablehands gather hay...
             AddHay(HayPerSecond * deltaTime);
@@ -94,6 +113,15 @@
             }
         }
 
+        // ------------------------------------------------------------ deaths
+        /// <summary> A horse died: it leaves the ranch for good and goes into the graveyard. </summary>
+        public void RecordDeath(Horse horse, string place, string cause)
+        {
+            Horses.Remove(horse);
+            HorsesLost++;
+            Graveyard.Add(new FallenHorse(horse.Name, horse.Type, horse.Size, horse.Fitness, place, cause, RunSeconds));
+        }
+
         // ------------------------------------------------------------ money & hay
         public bool TrySpend(long amount)
         {
@@ -117,6 +145,7 @@
         {
             if (amount <= 0) return 0;
             Hay += amount;
+            TotalHayGathered += amount;
             return amount;
         }
 
@@ -142,6 +171,7 @@
             }
 
             Hay -= cost;
+            Tutorial.CountFeed(this);
             if (horse.Feed())
                 Toast.Show($"{horse.Name} grew to {horse.Size}!", Toast.Good);
             return true;
@@ -185,7 +215,7 @@
             horse.PlaceRandomlyInPen();
             Horses.Add(horse);
             HorsesBought++;
-            Toast.Show($"Welcome, {horse.Name} the {type}!", Toast.Good);
+            Toast.Show($"Welcome, {horse.Name} the {type.Label()}!", Toast.Good);
             return true;
         }
 
@@ -211,6 +241,20 @@
             Toast.Show($"Sold {horse.Name} for ${horse.SellPrice}", Toast.Info);
         }
 
+        /// <summary> Sells every horse at home (auto-racers are away, so they stay). Returns the money made. </summary>
+        public long SellAllHorses()
+        {
+            List<Horse> home = HorsesHome;
+            long total = home.Sum(h => h.SellPrice);
+            foreach (Horse h in home) Horses.Remove(h);
+            if (home.Count > 0)
+            {
+                Earn(total);
+                Toast.Show($"Sold {home.Count} horse{(home.Count == 1 ? "" : "s")} for ${total}", Toast.Info);
+            }
+            return total;
+        }
+
         public long NextPenCost => PenLevel + 1 < Balance.PenCapacity.Length ? Balance.PenUpgradeCost[PenLevel + 1] : -1;
         public long NextPitchforkCost => PitchforkLevel + 1 < Balance.HayPerClick.Length ? Balance.PitchforkCost[PitchforkLevel + 1] : -1;
         public long NextTierCost => StablehandTier + 1 < Balance.StablehandTierNames.Length ? Balance.StablehandTierCost[StablehandTier + 1] : -1;
@@ -220,6 +264,7 @@
         {
             if (NextPenCost < 0 || !TrySpend(NextPenCost)) return;
             PenLevel++;
+            Tutorial.Done(this, Tutorial.PenUpgraded);
             Toast.Show($"Bigger pen! Room for {PenCapacity} horses.", Toast.Good);
         }
 

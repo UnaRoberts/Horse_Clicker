@@ -5,7 +5,7 @@ namespace HorseClicker
 {
     /// <summary>
     /// The first thing you see: one of your horses (big), the title, and
-    /// Load Game / New Game / Stats / Settings / Credits / Quit.
+    /// Load Game / New Game / Stats / Achievements / Settings / Credits / Quit.
     /// Load and New both open the 6 save slots (see SaveSlots). New Game asks for a ranch name.
     /// The Game class shows this instead of the scenes until you pick Load or New.
     /// </summary>
@@ -19,7 +19,7 @@ namespace HorseClicker
 
         public enum Choice { None, LoadGame, NewGame, Quit }
 
-        private enum Panel { Main, Stats, Settings, Credits, LoadSlots, NewSlots, ConfirmOverwrite, ConfirmDelete, NameRanch }
+        private enum Panel { Main, Stats, Achievements, Settings, Credits, LoadSlots, NewSlots, ConfirmOverwrite, ConfirmDelete, NameRanch }
         private Panel panel = Panel.Main;
         private Panel deleteReturnsTo = Panel.LoadSlots; // the slot list the "Delete?" panel goes back to
 
@@ -72,12 +72,13 @@ namespace HorseClicker
             int left = 70;
             float wobble = MathF.Sin(time * 2f) * 3f;
             Raylib.DrawText(Title, left, (int)(70 + wobble), 60, Color.Black);
-            Raylib.DrawText(Subtitle, left + 4, 142, 30, Art.UnicornInk);
+            Raylib.DrawText(Subtitle, left + 4, 142, 30, Art.AccentInk);
             Raylib.DrawLine(left, 186, left + 470, 186, Color.Black);
 
             return panel switch
             {
                 Panel.Stats => DrawStats(left),
+                Panel.Achievements => DrawAchievements(left),
                 Panel.Settings => DrawSettings(left),
                 Panel.Credits => DrawCredits(left),
                 Panel.LoadSlots => DrawSlotList(left, forNew: false),
@@ -110,6 +111,10 @@ namespace HorseClicker
                 panel = Panel.Stats;
             y += h + gap;
 
+            if (UI.Button(new Rectangle(left, y, w, h), "Achievements", true, 30, $"{Achievements.UnlockedCount}/{Achievements.All.Length} unlocked"))
+                panel = Panel.Achievements;
+            y += h + gap;
+
             if (UI.Button(new Rectangle(left, y, w, h), "Settings", true, 30))
                 panel = Panel.Settings;
             y += h + gap;
@@ -137,8 +142,8 @@ namespace HorseClicker
                 GameState s = mostRecent;
                 int number = s.RunNumber > 0 ? s.RunNumber : Math.Max(1, RunHistory.RunsStarted);
                 Raylib.DrawText($"Last played: {s.RanchName}  ({RunHistory.Label(number)})", left, y, 20, UI.Muted); y += 24;
-                Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}  -  Land {s.TerritoriesConquered}/{Balance.Territories.Length}", left + 16, y, 20, Color.Black); y += 24;
-                Raylib.DrawText($"Earned ${s.TotalEarned}  -  Horses lost {s.HorsesLost}", left + 16, y, 20, Color.Black); y += 24;
+                Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}  -  Territories {s.TerritoriesConquered}/{Balance.Territories.Length}", left + 16, y, 20, Color.Black); y += 24;
+                Raylib.DrawText($"Earned ${s.TotalEarned}  -  Lost {s.HorsesLost}  -  Killed {s.EnemiesKilled}", left + 16, y, 20, Color.Black); y += 24;
                 Raylib.DrawText($"Races won {s.RacesWon}/{s.RacesRun}  -  Battles won {s.BattlesWon}", left + 16, y, 20, Color.Black); y += 32;
             }
 
@@ -176,7 +181,7 @@ namespace HorseClicker
                 }
 
                 if (hover)
-                    tooltip = run.Horses.Select(h => $"{h.Name} - {h.Size} {h.Type}{(h.Survived ? "" : " (fell)")}")
+                    tooltip = run.Horses.Select(h => $"{h.Name} - {h.Size} {h.Type.Label()}{(h.Survived ? "" : " (fell)")}")
                                         .Prepend($"{(run.Number > 0 ? RunHistory.Label(run.Number) : $"#{i + 1}")}{(run.RanchName.Length > 0 ? $" - {run.RanchName}" : "")}: {UI.Time(run.Seconds)}").ToArray();
                 y += 48;
             }
@@ -186,6 +191,61 @@ namespace HorseClicker
                 panel = Panel.Main;
 
             if (tooltip != null) UI.Tooltip(tooltip, Input.MousePosition);
+            return Choice.None;
+        }
+
+        /// <summary>
+        /// Every achievement: unlocked ones show the date, locked ones show how close
+        /// your last-played ranch is (progress bar) when they have a number to reach.
+        /// </summary>
+        private Choice DrawAchievements(int left)
+        {
+            int y = 206;
+            Raylib.DrawText("Achievements", left, y, 30, Color.Black);
+            string count = $"{Achievements.UnlockedCount}/{Achievements.All.Length} unlocked";
+            Raylib.DrawText(count, left + 470 - Raylib.MeasureText(count, 20), y + 8, 20, UI.MoneyGreen);
+            y += 44;
+
+            int w = 470, h = 74;
+            foreach (Achievement a in Achievements.All)
+            {
+                bool done = Achievements.IsUnlocked(a);
+                Rectangle card = new(left, y, w, h);
+                Raylib.DrawRectangleRec(card, done ? Color.White : new Color(246, 246, 246, 255));
+                Raylib.DrawRectangleLinesEx(card, 2, done ? Color.Black : new Color(190, 190, 190, 255));
+
+                // a little trophy: filled when unlocked, outline when not
+                int tx = left + 14, ty = y + 14;
+                Color cup = done ? Art.HayInk : new Color(190, 190, 190, 255);
+                if (done) Raylib.DrawRectangle(tx, ty, 28, 22, cup);
+                else Raylib.DrawRectangleLines(tx, ty, 28, 22, cup);
+                Raylib.DrawRectangle(tx + 11, ty + 22, 6, 8, cup);
+                Raylib.DrawRectangle(tx + 4, ty + 30, 20, 5, cup);
+
+                Raylib.DrawText(a.Name, left + 58, y + 8, 20, done ? Color.Black : UI.Muted);
+                Raylib.DrawText(a.Description, left + 58, y + 32, UI.SmallText, UI.Muted);
+
+                if (done)
+                {
+                    string when = $"Unlocked {Achievements.UnlockedOn(a):MMM d, yyyy}";
+                    Raylib.DrawText(when, left + 58, y + 50, UI.SmallText, UI.MoneyGreen);
+                }
+                else if (a.Progress != null && mostRecent != null)
+                {
+                    (double now, double goal) = a.Progress(mostRecent);
+                    UI.Bar(new Rectangle(left + 58, y + 52, 220, 8), (float)Math.Clamp(now / goal, 0, 1), Art.HayInk);
+                    Raylib.DrawText($"{Math.Min(now, goal):#,0} / {goal:#,0}", left + 286, y + 50, UI.SmallText, UI.Muted);
+                }
+                else
+                {
+                    Raylib.DrawText("Locked", left + 58, y + 50, UI.SmallText, UI.Muted);
+                }
+                y += h + 8;
+            }
+
+            y += 4;
+            if (UI.Button(new Rectangle(left, y, 160, 40), "Back", true, 20))
+                panel = Panel.Main;
             return Choice.None;
         }
 
@@ -215,6 +275,11 @@ namespace HorseClicker
             if (Toggle(left, ref y, w, "Show FPS", Settings.ShowFps, "frames per second, top right"))
             {
                 Settings.ShowFps = !Settings.ShowFps;
+                Settings.Save();
+            }
+            if (Toggle(left, ref y, w, "Tutorials", Settings.Tutorials, "pop-ups that walk you through a new game"))
+            {
+                Settings.Tutorials = !Settings.Tutorials;
                 Settings.Save();
             }
 
@@ -268,7 +333,7 @@ namespace HorseClicker
 
         // ------------------------------------------------------------------ save slots
         private static string SlotSummary(GameState s) =>
-            $"${s.Money}  -  {s.Horses.Count} horses  -  land {s.TerritoriesConquered}/{Balance.Territories.Length}  -  {UI.Time(s.RunSeconds)}{(s.HasWon ? "  -  WON!" : "")}";
+            $"${s.Money}  -  {s.Horses.Count} horses  -  territories {s.TerritoriesConquered}/{Balance.Territories.Length}  -  {UI.Time(s.RunSeconds)}{(s.HasWon ? "  -  WON!" : "")}";
 
         /// <summary>
         /// The 6 save slots. Load: click a saved ranch to play it.

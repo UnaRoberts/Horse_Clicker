@@ -22,7 +22,8 @@ public static class LoadGameFile
             GameState s = new();
             long lastSaved = 0;
             int handCount = 0;
-            string? autoRace = null;
+            List<string> autoRaces = new();
+            bool hasTutorialInfo = false; // saves from before tutorials existed have none
             CultureInfo inv = CultureInfo.InvariantCulture;
 
             foreach (string raw in File.ReadAllLines(path))
@@ -45,12 +46,21 @@ public static class LoadGameFile
                     case "stableHandTier": s.StablehandTier = ClampLevel(value, Balance.StablehandTierNames.Length); break;
                     case "territoriesConquered": s.TerritoriesConquered = Math.Clamp(int.Parse(value, inv), 0, Balance.Territories.Length); break;
                     case "hasSeenVictory": s.HasSeenVictory = bool.Parse(value); break;
+                    case "tutorialsOff": s.TutorialsOff = bool.Parse(value); hasTutorialInfo = true; break;
+                    case "tutorials":
+                        foreach (string flag in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            s.TutorialFlags.Add(flag);
+                        hasTutorialInfo = true;
+                        break;
                     case "racesRun": s.RacesRun = int.Parse(value, inv); break;
                     case "racesWon": s.RacesWon = int.Parse(value, inv); break;
                     case "battlesWon": s.BattlesWon = int.Parse(value, inv); break;
                     case "battlesLost": s.BattlesLost = int.Parse(value, inv); break;
                     case "horsesLost": s.HorsesLost = int.Parse(value, inv); break;
                     case "horsesBought": s.HorsesBought = int.Parse(value, inv); break;
+                    case "enemiesKilled": s.EnemiesKilled = int.Parse(value, inv); break;
+                    case "totalHayGathered": s.TotalHayGathered = double.Parse(value, inv); break;
+                    case "raceEarnings": s.RaceEarnings = long.Parse(value, inv); break;
                     case "totalEarned": s.TotalEarned = long.Parse(value, inv); break;
                     case "runSeconds": s.RunSeconds = double.Parse(value, inv); break;
                     case "runNumber": s.RunNumber = int.Parse(value, inv); break;
@@ -59,7 +69,15 @@ public static class LoadGameFile
                         string[] won = value.Split(',');
                         for (int i = 0; i < won.Length && i < s.LeaguesWon.Length; i++) s.LeaguesWon[i] = won[i].Trim() == "1";
                         break;
-                    case "autoRace": autoRace = value; break; // needs the horses, so it's applied after the loop
+                    case "autoRace": autoRaces.Add(value); break; // needs the horses, so it's applied after the loop
+                    case "grave":
+                        string[] g = value.Split('|');
+                        if (g.Length == 7 &&
+                            Enum.TryParse(g[1], out HorseType gType) && Enum.TryParse(g[2], out HorseSize gSize) &&
+                            int.TryParse(g[3], NumberStyles.Integer, inv, out int gFit) &&
+                            double.TryParse(g[6], NumberStyles.Float, inv, out double gTime))
+                            s.Graveyard.Add(new FallenHorse(g[0], gType, gSize, gFit, g[4], g[5], gTime));
+                        break;
                     case "horse":
                         string[] p = value.Split('|');
                         if (p.Length == 4 &&
@@ -76,14 +94,23 @@ public static class LoadGameFile
 
             for (int i = 0; i < handCount; i++) s.Stablehands.Add(new StableHand());
 
-            // autoRace: horseIndex|league|races|earned|exhausted
-            if (autoRace != null)
+            // A ranch saved before tutorials existed is already under way: don't start teaching it the basics
+            if (!hasTutorialInfo) s.TutorialsOff = true;
+
+            // autoRace: horseIndex|league|races|earned|exhausted|sprint|sprintRaces  (one line per league; older saves have no sprint fields)
+            foreach (string line in autoRaces)
             {
-                string[] a = autoRace.Split('|');
+                string[] a = line.Split('|');
                 if (a.Length >= 5 && int.TryParse(a[0], out int index) && index >= 0 && index < s.Horses.Count &&
-                    int.TryParse(a[1], out int league) && int.TryParse(a[2], out int races) &&
-                    long.TryParse(a[3], out long earned) && bool.TryParse(a[4], out bool exhausted))
-                    s.AutoRace.Restore(s.Horses[index], league, races, earned, exhausted);
+                    int.TryParse(a[1], out int league) && league >= 0 && league < s.AutoRaces.Length &&
+                    int.TryParse(a[2], out int races) &&
+                    long.TryParse(a[3], out long earned) && bool.TryParse(a[4], out bool exhausted) &&
+                    s.AutoRaces[league].Horse == null && !s.IsAway(s.Horses[index]))
+                {
+                    bool sprint = a.Length >= 7 && bool.TryParse(a[5], out bool sp) && sp;
+                    int sprintRaces = a.Length >= 7 && int.TryParse(a[6], out int sr) ? sr : 0;
+                    s.AutoRaces[league].Restore(s.Horses[index], races, earned, exhausted, sprint, sprintRaces);
+                }
             }
 
             // Idle progress while the game was closed (counts at most 24 hours away)

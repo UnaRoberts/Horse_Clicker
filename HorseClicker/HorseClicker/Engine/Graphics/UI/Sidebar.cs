@@ -12,7 +12,11 @@ namespace HorseClicker
 
         private readonly SceneManager scenes; // needs a reference to the scene manager so it can switch between them
         private readonly List<(SceneId Id, string Label, Rectangle Area)> buttons = new();
-        public bool MenuRequested; // the Game checks this and goes back to the title screen
+        public bool MenuRequested;       // the Game checks this and goes back to the title screen
+        public bool GraveyardRequested;  // clicked the "Dead" row: the Game opens the graveyard
+
+        /// <summary> Where the Home / Race / Battle button is (the tutorial points at them). </summary>
+        public static Rectangle ButtonRect(SceneId id) => new(10, 10 + (int)id * (80 + 14), 80, 80);
 
         public Sidebar(SceneManager scenes)
         {
@@ -63,7 +67,24 @@ namespace HorseClicker
                 UI.TextCentered(button.Label, (int)(a.X + a.Width / 2), (int)(a.Y + a.Height - 22), 20, Color.Black);
             }
 
-            DrawStats(GameState.Current, 292);
+            DrawStats(GameState.Current, 292, out Rectangle deadRow, out Rectangle territoryRows);
+
+            // Click "Dead" to see who died (the graveyard). Hovering explains the territory count.
+            if (Input.IsOver(deadRow))
+            {
+                Raylib.DrawRectangleLinesEx(deadRow, 1, UI.Muted);
+                UI.ShowHandCursor();
+                UI.Tooltip(new[] { "Click to visit the graveyard", "(every horse that died on this ranch)" }, Input.MousePosition);
+                if (Input.Clicked && !UI.Blocked) GraveyardRequested = true;
+            }
+            else if (Input.IsOver(territoryRows))
+            {
+                UI.Tooltip(new[]
+                {
+                    "Territories you've conquered in battle.",
+                    $"Conquer all {Balance.Territories.Length} to win the game!",
+                }, Input.MousePosition);
+            }
 
             // Save / Menu at the bottom (New Game lives on the title screen now)
             if (UI.Button(new Rectangle(10, height - 84, 80, 34), "Save", fontSize: 20))
@@ -74,7 +95,7 @@ namespace HorseClicker
         }
 
         /// <summary> Stats for this run (they start over with New Game). Money is always visible up top. </summary>
-        private static void DrawStats(GameState s, int y)
+        private static void DrawStats(GameState s, int y, out Rectangle deadRow, out Rectangle territoryRows)
         {
             const int left = 10, right = Width - 10;
             Raylib.DrawText("STATS", left, y, UI.SmallText, Color.Black);
@@ -99,13 +120,20 @@ namespace HorseClicker
             }
 
             Row("Hay", ((int)s.Hay).ToString(), Color.Black);
-            Row("Land", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", Color.Black);
             Row("Time", UI.Time(s.RunSeconds), s.HasWon ? UI.MoneyGreen : Color.Black);
 
             // (short labels so the bigger text fits the 100px sidebar)
+            // Playtest: "Land 4/5" confused people, so it's spelled out as territories conquered
+            int territoryTop = y;
+            Heading("TERRITORY");
+            Row("Won", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", s.HasWon ? UI.MoneyGreen : Color.Black);
+            territoryRows = new Rectangle(left - 4, territoryTop, right - left + 8, y - territoryTop);
+
             Heading("HORSES");
             Row("Bought", s.HorsesBought.ToString(), Color.Black);
+            deadRow = new Rectangle(left - 4, y - 2, right - left + 8, 16);
             Row("Dead", s.HorsesLost.ToString(), s.HorsesLost > 0 ? Toast.Bad : Color.Black);
+            Row("Killed", s.EnemiesKilled.ToString(), Color.Black);
             Heading("WINS");
             Row("Races", s.RacesWon.ToString(), Color.Black);
             Row("Battles", s.BattlesWon.ToString(), Color.Black);

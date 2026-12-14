@@ -27,6 +27,11 @@ namespace HorseClicker
         public float FeedCooldown; // seconds until it can eat again
         public float RestCooldown; // seconds until it can race again
 
+        // Petting heat: each pet raises the chance it spontaneously combusts (see Balance.CombustChance)
+        public int Pets { get; private set; }
+        private float petCoolTimer;
+        public float CombustChance => Balance.CombustChance(Pets);
+
         // Battle + race stats come from the Balance table
         public int MaxHealth => Balance.Health(Type, Size) + Balance.FitnessBonusHp(Fitness);
         public int Power => Balance.Power(Type, Size);
@@ -36,7 +41,7 @@ namespace HorseClicker
         public int HayPerFeed => Balance.HayPerFeed(Type);
         public bool IsRested => RestCooldown <= 0;
         public long SellPrice => (long)(Balance.HorsePrice(Type) * Balance.SellBackFraction) + Fitness * 2;
-        public string Description => $"{Size} {Type}";
+        public string Description => $"{Size} {Type.Label()}";
 
         // The area horses are allowed to walk in. The PenScene sets this.
         public static Rectangle PenArea = new(120, 20, 600, 540);
@@ -88,6 +93,28 @@ namespace HorseClicker
         {
             if (FeedCooldown > 0) FeedCooldown -= deltaTime;
             if (RestCooldown > 0) RestCooldown -= deltaTime;
+
+            // Left alone, it slowly calms down: forget one pet every PetCoolSeconds
+            if (Pets > 0)
+            {
+                petCoolTimer -= deltaTime;
+                if (petCoolTimer <= 0)
+                {
+                    Pets--;
+                    petCoolTimer = Balance.PetCoolSeconds;
+                }
+            }
+        }
+
+        /// <summary>
+        /// One pet: adds to the heat, then rolls (1% on the first pet, 2% on the second...).
+        /// Returns true if the horse spontaneously combusts. The pen handles the boom.
+        /// </summary>
+        public bool Pet()
+        {
+            Pets++;
+            petCoolTimer = Balance.PetCoolSeconds;
+            return Random.Shared.NextSingle() < CombustChance;
         }
 
         // --- Pen behaviour: wander around, stop, wander again ---
@@ -200,6 +227,8 @@ namespace HorseClicker
                         ? $"Resting {RestCooldown:0}s: drop hay for -{Balance.RestSnackSeconds:0}s ({Balance.RestSnackCost(Type, RestCooldown)} hay)"
                         : "Ready to race",
                 };
+                if (Pets > 0)
+                    lines = lines.Append($"Combustion risk {CombustChance * 100:0}% (stop petting!)").ToArray();
                 UI.Tooltip(lines, Input.MousePosition);
             }
         }

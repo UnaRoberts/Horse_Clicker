@@ -21,6 +21,7 @@ The game keeps its data in two places:
 ```mermaid
 erDiagram
     GAMESTATE ||--o{ HORSE : owns
+    GAMESTATE ||--o{ GRAVE : "remembers the dead"
     GAMESTATE ||--o{ STABLEHAND : employs
     GAMESTATE }o--|| PEN_LEVEL : "PenLevel indexes"
     GAMESTATE }o--|| PITCHFORK_LEVEL : "PitchforkLevel indexes"
@@ -40,22 +41,36 @@ erDiagram
         int stablehandTier "0-3"
         int territoriesConquered "0-5"
         bool hasSeenVictory
+        bool tutorialsOff
+        string tutorials "comma list"
         int racesRun
         int racesWon
         int battlesWon
         int battlesLost
         int horsesLost
         int horsesBought
+        int enemiesKilled
+        double totalHayGathered
+        long raceEarnings
         string leaguesWon "1,0,1"
-        string autoRace "horse|league|races|net|exhausted"
+        string autoRace "0-3 lines: horse|league|races|net|exhausted|sprint|sprintRaces"
         long totalEarned
         long lastSaved "unix seconds"
     }
     HORSE {
         string name "unique-ish, no pipe char"
-        enum type "Earth Unicorn Pegasus"
+        enum type "Earth Unicorn Pegasus Alicorn"
         enum size "Small Medium Large"
         int fitness "0-40"
+    }
+    GRAVE {
+        string name
+        enum type
+        enum size
+        int fitness
+        string place "territory or league"
+        string cause
+        double runSeconds
     }
     STABLEHAND {
         float workTimer "runtime only"
@@ -136,6 +151,8 @@ stableHandNumOwned: 2
 stableHandTier: 0
 territoriesConquered: 1
 hasSeenVictory: False
+tutorialsOff: False
+tutorials: welcome,fedHorse,race,raced
 racesRun: 14
 racesWon: 6
 battlesWon: 1
@@ -164,19 +181,25 @@ horse: Comet|Pegasus|Medium|7
 | `stableHandTier` | int | 0–3 | 0 | Rookie / Seasoned / Expert / Master |
 | `territoriesConquered` | int | 0–5 | 0 | Territories 0..n-1 are conquered. 5 = game won |
 | `hasSeenVictory` | bool | True/False | False | So the "YOU WIN" pop-up only shows once |
+| `tutorialsOff` | bool | True/False | Settings > Tutorials | "Skip tutorials" was pressed on this ranch. Saves without tutorial keys (made before tutorials existed) load as True |
+| `tutorials` | list | comma-separated | (empty) | Tutorial pop-ups seen / steps done on this ranch: `welcome`, `fedHorse`, `penFull`, `penUpgraded`, `race`, `raced`, `battle`, `fought` (see `Tutorial.cs`) |
 | `racesRun` | int | ≥ 0 | 0 | Stat |
 | `racesWon` | int | ≥ 0 | 0 | Stat |
 | `battlesWon` | int | ≥ 0 | 0 | Stat |
 | `battlesLost` | int | ≥ 0 | 0 | Stat |
-| `horsesLost` | int | ≥ 0 | 0 | Stat (horses that died in battle) |
+| `horsesLost` | int | ≥ 0 | 0 | Stat (horses that died in battle or auto-racing) |
 | `horsesBought` | int | ≥ 0 | 0 | Stat (horses bought in the shop this run; strays don't count) |
+| `enemiesKilled` | int | ≥ 0 | 0 | Stat (rival horses killed in battle). Missing in older saves = 0 |
+| `totalHayGathered` | double | ≥ 0 | 0 | All hay ever gathered on this ranch (for the "Hay Baron" achievement) |
+| `raceEarnings` | long | ≥ 0 | 0 | All race prize money on this ranch (for "Track Tycoon") |
 | `leaguesWon` | list | e.g. `1,0,1` | `0,0,0` | Which leagues you've won at least once (Paddock, County, Grand). All 1 = auto-race unlocked |
-| `autoRace` | record | only while auto-racing | – | `horseIndex\|league\|races\|net$\|exhausted`. `horseIndex` = position among the `horse:` lines. Missing = no auto-racer |
+| `autoRace` | record | 0–3 lines, one per busy league | – | `horseIndex\|league\|races\|net$\|exhausted\|sprint\|sprintRaces`. `horseIndex` = position among the `horse:` lines, `league` = which slot. Older saves have one line without the last two fields (sprint off). |
 | `totalEarned` | long | ≥ 0 | 0 | Stat (all money ever earned) |
 | `runSeconds` | double | ≥ 0 | 0 | Play time since New Game (the speedrun clock; stops when you win) |
 | `runNumber` | int | ≥ 1 | next number | Which New Game this is (shown as "Run #003"). Old saves without it become the latest number. |
 | `lastSaved` | long | unix seconds | – | Used to work out offline hay |
 | `horse` | record | 0–25 lines | none | One line per horse, see below |
+| `grave` | record | any number | none | One line per dead horse: `name\|type\|size\|fitness\|place\|cause\|runSeconds` (shown in the Graveyard) |
 
 Unknown keys are ignored, missing keys keep their default, and out-of-range levels are clamped. That means older or newer save files still load.
 
@@ -191,9 +214,9 @@ horse: <Name>|<Type>|<Size>|<Fitness>
 | Field | Type | Values | Notes |
 |---|---|---|---|
 | Name | string | any text without `\|` | `\|` is stripped when saving |
-| Type | enum `HorseType` | `Earth`, `Unicorn`, `Pegasus` | Decides colour, HP/Power table, speed bonus |
+| Type | enum `HorseType` | `Earth`, `Unicorn`, `Pegasus`, `Alicorn` | Decides colour, HP/Power table, speed bonus |
 | Size | enum `HorseSize` | `Small`, `Medium`, `Large` | Saved separately so a future "shrink" mechanic wouldn't break saves |
-| Fitness | int | 0–40 | +1 per feed. A feed costs `Balance.HayPerFeed(type)` hay: Earth 1, Unicorn 2, Pegasus 3 |
+| Fitness | int | 0–40 | +1 per feed. A feed costs `Balance.HayPerFeed(type)` hay: Earth 1, Unicorn 2, Pegasus 3, Alicorn 4 |
 
 Everything else about a horse is **worked out** from these four fields:
 
@@ -232,14 +255,15 @@ Fixed numbers, grouped by area. See [PROGRESSION.md](PROGRESSION.md) for all the
 | Horses | `HorsePrice()`, `Health()`, `Power()`, `FeedCooldown()`, `HayPerFeed()`, `BaseSpeedMph()`, `TypeSpeedBonusMph()`, `MphPerFitness`, `FitnessForMedium`, `FitnessForLarge`, `MaxFitness`, `SpriteWidth()`, `SellBackFraction`, `FitnessBonusHp()` |
 | Pen & hay | `PenCapacity[]`, `PenUpgradeCost[]`, `HayPerClick[]`, `PitchforkCost[]` |
 | Stablehands | `MaxStablehands`, `StablehandHireCost()`, `StablehandTierNames[]`, `StablehandTierCost[]`, `StablehandFeedDelay[]`, `StablehandHayPerSecond[]` |
-| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `RestSnackSeconds`, `RestSnackCost()`, `AutoRaceBreakSeconds`, `AutoRaceDeathChance`, `AutoRaceSnackCost()`, `Leagues[]` (`League` records) |
-| Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records) |
+| Races | `PixelsPerMph`, `RaceRestSeconds[]`, `RestSnackSeconds`, `RestSnackCost()`, `AutoRaceBreakSeconds`, `AutoRaceDeathChance`, `AutoRaceSprintBreakSeconds`, `SprintStartRisk`, `SprintRiskPerRace`, `SprintRisk()`, `AutoRaceSnackCost()`, `Leagues[]` (`League` records) |
+| Battles | `AllHorses`, `BattleMoveSpeed`, `AttackInterval()`, `HasWings()`, `PegasusMoveBonus`, `SkirmishRewardFraction`, `CorpseValue()`, `Territories[]` (`Territory` records, incl. `MinEnemies`, `MaxEnemies`, `EnemyBonusHp`) |
+| Achievements | `AchievementHay`, `AchievementRaceMoney` |
 
 ---
 
 ## 7. Settings & runs files
 
-Both sit in the `MyMultiplePonies` folder (next to the `saves` folder), are **shared by all 6 save slots**, and are **not** wiped by New Game or Delete.
+`achievements.txt` (below), `runs.txt` and `settings.txt` all sit in the `MyMultiplePonies` folder (next to the `saves` folder), are **shared by all 6 save slots**, and are **not** wiped by New Game or Delete.
 
 **`runs.txt`** – every finished game (New Game → winning the final battle), used by **Stats** on the title screen:
 
@@ -256,6 +280,13 @@ runHorse: Comet|Pegasus|Large|fell
 | `run:` | date (`yyyy-MM-dd HH:mm`, local) `\|` play-time seconds `\|` run number `\|` ranch name (older lines have no name) |
 | `runHorse:` | name `\|` type `\|` size `\|` `survived` or `fell` (belongs to the `run:` above it) |
 
+**`achievements.txt`** – one line per unlocked achievement (ids are in `Engine/Core/Achievements.cs`):
+
+```text
+achievement: hay10k|2026-12-10 14:32
+achievement: race10k|2026-12-11 09:05
+```
+
 **`settings.txt`**:
 
 | Key | Type | Default | Meaning |
@@ -264,6 +295,7 @@ runHorse: Comet|Pegasus|Large|fell
 | `showFps` | bool | False | Draw the frame rate |
 | `autosave` | bool | True | Save every 20 seconds while playing |
 | `confirmSell` | bool | True | Selling a horse needs a second click |
+| `tutorials` | bool | True | New games start with the tutorial pop-ups |
 
 ## 8. Load / save rules
 

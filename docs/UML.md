@@ -78,8 +78,14 @@ classDiagram
         +TryFeed(horse) bool
         +TrySnack(horse) bool
         +LeaguesWon : bool[]
-        +AutoRace : AutoRace
+        +AutoRaces : AutoRace[3]
+        +Graveyard : List~FallenHorse~
+        +EnemiesKilled : int
+        +TotalHayGathered : double
+        +RaceEarnings : long
         +IsAway(horse) bool
+        +RecordDeath(horse, place, cause)
+        +SellAllHorses() long
         +TryBuyHorse(type) bool
         +SellHorse(horse)
         +AdoptStray()
@@ -274,7 +280,10 @@ classDiagram
         +League : int
         +State : Phase
         +Exhausted : bool
-        +Enroll(state, horse, league)
+        +Sprint : bool
+        +SprintRaces : int
+        +SprintRisk : float
+        +Enroll(state, horse)
         +PullOut()
         +KeepRacing()
         +Update(state, dt)
@@ -300,6 +309,14 @@ classDiagram
         Earth
         Unicorn
         Pegasus
+        Alicorn
+    }
+    class Achievements {
+        <<static>>
+        +All$ : Achievement[]
+        +Check(state)$
+        +Load()$
+        +Save()$
     }
     class HorseSize {
         <<enumeration>>
@@ -337,6 +354,7 @@ classDiagram
 
     GameState "1" *-- "0..25" Horse
     GameState "1" *-- "0..6" StableHand
+    GameState "1" *-- "3" AutoRace : one per league
     GameState ..> Balance : reads numbers
     Balance *-- League
     Balance *-- Territory
@@ -361,6 +379,8 @@ classDiagram
     TitleScreen ..> LoadGameFile : peeks at save
     Sidebar ..> Game : MenuRequested
     RunHistory *-- Run
+    Game ..> Achievements : checks every frame
+    TitleScreen ..> Achievements : Achievements panel
     BattleScene ..> RunHistory : records the winning run
     TitleScreen ..> RunHistory : Stats panel
 ```
@@ -376,6 +396,8 @@ stateDiagram-v2
         SettingsPanel --> MainMenu : Back
         MainMenu --> CreditsPanel : Credits
         CreditsPanel --> MainMenu : Back
+        MainMenu --> AchievementsPanel : Achievements
+        AchievementsPanel --> MainMenu : Back
         MainMenu --> LoadSlots : Load Game
         MainMenu --> NewSlots : New Game
         LoadSlots --> ConfirmDelete : Delete
@@ -388,6 +410,13 @@ stateDiagram-v2
     }
     Title --> Playing : Load Game (pick a slot)
     Title --> Playing : New Game (Start! in NameRanch, wipes that slot)
+    Playing --> Paused : Esc
+    Paused --> Playing : Esc / Resume
+    Paused --> Graveyard : Graveyard
+    Playing --> Graveyard : click Dead in the sidebar
+    Graveyard --> Playing : Close / Esc (from the sidebar)
+    Graveyard --> Paused : Close / Esc (from the pause menu)
+    Paused --> Title : Main Menu (saves first)
     Playing --> Title : Menu button (saves first)
     Title --> [*] : Quit / close window (no save)
     Playing --> [*] : close window (saves)
@@ -507,20 +536,22 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Choosing
-    Choosing --> Fighting : FIGHT! - (team of 1-5, territory unlocked)
+    Choosing --> Fighting : FIGHT! - (team size fits the territory, territory unlocked)
     state Fighting {
         [*] --> Charging
         Charging --> Biting : enemy in reach
         Biting --> Charging : target died
-        Biting --> Biting : every 1s deal Power damage
+        Biting --> Biting : every 1s (winged 0.75s) deal Power damage
         Charging --> Charging : nobody hit for 2s - reach grows (anti-stalemate)
     }
     Fighting --> Aftermath : one side has nobody left (+1s)
+    Fighting --> Aftermath : Skip >> (rest of the fight simulated instantly)
     Fighting --> Aftermath : Retreat button or leave the scene - (no reward, the fallen stay fallen)
     Aftermath --> Choosing : Continue
     note right of Aftermath
         Win: reward, maybe conquer territory
-        Your fallen horses are removed forever
+        Your fallen horses are removed forever and listed by name
+        (they go to the Graveyard)
         Click corpses for a little money
     end note
 ```
@@ -535,8 +566,8 @@ stateDiagram-v2
     Small --> Medium : Fitness reaches 5
     Medium --> Large : Fitness reaches 15
     Large --> MaxFitness : Fitness reaches 40
-    note right of Small : eats every 15s, 20 mph
+    note right of Small : eats every 5s, 20 mph
     note right of Medium : eats every 10s, 24 mph
-    note right of Large : eats every 5s, 28 mph
+    note right of Large : eats every 15s, 28 mph
     note right of MaxFitness : stablehands skip it, +4 mph, +2 battle HP
 ```
