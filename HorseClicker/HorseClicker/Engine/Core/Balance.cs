@@ -254,6 +254,19 @@
         // ---------------------------------------------------------------- achievements
         public const double AchievementHay = 10_000;        // "Hay Baron": gather this much hay on one ranch
         public const long AchievementRaceMoney = 10_000;    // "Track Tycoon": win this much prize money racing on one ranch
+        public const int AchievementKills = 50;             // "Warhorse": rival horses your horses kill in battle on one ranch
+        public const double AchievementSpeedrunMinutes = 60; // "Speed Demon": win the game in under this much play time
+        public const int AchievementHorsesBought = 50;      // "Horse Trader": buy this many horses on one ranch
+        public const int AchievementRacesWon = 50;          // "Photo Finish": win this many races on one ranch
+        public const long AchievementTotalEarned = 100_000; // "Moneybags": earn this much money in total on one ranch
+        public const int AchievementHorsesLost = 10;        // "Graveyard Shift": lose this many horses on one ranch
+        public const double AchievementBigHay = 100_000;    // "Hay Mountain": gather this much hay on one ranch
+        public const long AchievementSavings = 50_000;      // "Nest Egg": have this much money at once
+        public const int AchievementRacesRun = 200;         // "Marathon": run this many races (manual + auto) on one ranch
+        public const int AchievementBattlesWon = 25;        // "Battle Tested": win this many battles on one ranch
+        public const int AchievementBattlesLost = 10;       // "Sore Loser": lose this many battles on one ranch
+        public const int AchievementAlicorns = 5;           // "Alicorn Army": own this many Alicorns at once
+        public const int AchievementLeanHorses = 15;        // "Lean Machine": win having bought no more than this many horses
     }
 
     public record League(string Name, long EntryFee, float MinMph, float MaxMph, long[] Payouts);

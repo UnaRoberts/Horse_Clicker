@@ -46,8 +46,8 @@ namespace HorseClicker
             int screenH = Game.ScreenHeight;
             Rectangle panel = new(x, 0, Width, screenH);
 
-            Raylib.DrawRectangleRec(panel, Color.White);
-            Raylib.DrawLine(x, 0, x, screenH, Color.Black);
+            Raylib.DrawRectangleRec(panel, UI.Background);
+            Raylib.DrawLine(x, 0, x, screenH, UI.Ink);
 
             if (Input.IsOver(panel) && !UI.Blocked) scroll -= Input.Wheel * 40;
             scroll = Math.Clamp(scroll, 0, MathF.Max(0, contentHeight - screenH));
@@ -68,7 +68,7 @@ namespace HorseClicker
             {
                 float barH = MathF.Max(30, screenH * screenH / contentHeight);
                 float barY = (screenH - barH) * scroll / (contentHeight - screenH);
-                Raylib.DrawRectangleRec(new Rectangle(x + Width - 6, barY + 2, 4, barH - 4), new Color(170, 170, 170, 255));
+                Raylib.DrawRectangleRec(new Rectangle(x + Width - 6, barY + 2, 4, barH - 4), UI.Shade(85/255f));
             }
         }
 
@@ -76,8 +76,8 @@ namespace HorseClicker
         private static int SectionHeader(string title, int x, int y)
         {
             int w = Width - Pad * 2;
-            Raylib.DrawText(title, x, y, 20, Color.Black);
-            Raylib.DrawRectangle(x, y + 23, w, 2, Color.Black);
+            Raylib.DrawText(title, x, y, 20, UI.Ink);
+            Raylib.DrawRectangle(x, y + 23, w, 2, UI.Ink);
             return y + 32;
         }
 
@@ -108,7 +108,7 @@ namespace HorseClicker
                     s.TryBuyHorse(type);
 
                 UI.PictureFit(Art.HorseTexture(type), new Rectangle(x + 6, y + 6, 66, 46), canBuy ? Art.HorseInk(type) : UI.Muted);
-                Raylib.DrawText(type.Label(), x + 80, y + 8, 20, canBuy ? Color.Black : UI.Muted);
+                Raylib.DrawText(type.Label(), x + 80, y + 8, 20, canBuy ? UI.Ink : UI.Muted);
                 Raylib.DrawText(blurb, x + 80, y + 32, UI.SmallText, UI.Muted);
                 string priceText = s.PenFull ? "Pen full" : $"${price}";
                 int pw = Raylib.MeasureText(priceText, 20);
@@ -154,9 +154,9 @@ namespace HorseClicker
                 y += rowH;
                 if (ry + rowH < 0 || ry > Game.ScreenHeight) continue;
 
-                Raylib.DrawRectangleLines(x, ry, w, rowH - 4, new Color(180, 180, 180, 255));
+                Raylib.DrawRectangleLines(x, ry, w, rowH - 4, UI.Shade(75/255f));
                 UI.PictureFit(h.Texture, new Rectangle(x + 4, ry + 4, 44, rowH - 12), h.Tint);
-                Raylib.DrawText(h.Name, x + 54, ry + 3, UI.SmallText, Color.Black);
+                Raylib.DrawText(h.Name, x + 54, ry + 3, UI.SmallText, UI.Ink);
                 Raylib.DrawText($"{h.Description}  fit {h.Fitness}", x + 54, ry + 17, UI.SmallText, UI.Muted);
                 Raylib.DrawText($"{h.SpeedMph:0.0} mph  HP{h.MaxHealth} P{h.Power}", x + 54, ry + 30, UI.SmallText, UI.Muted);
 
@@ -186,7 +186,7 @@ namespace HorseClicker
             y = SectionHeader("Stablehands", x, y);
             y = Wrap("They gather hay and feed hungry horses for you, even while you're racing.", x, y, w) + 8;
 
-            Raylib.DrawText($"Hired: {s.Stablehands.Count}/{Balance.MaxStablehands}", x, y, 20, Color.Black);
+            Raylib.DrawText($"Hired: {s.Stablehands.Count}/{Balance.MaxStablehands}", x, y, 20, UI.Ink);
             y += 26;
             long hireCost = s.NextStablehandCost;
             if (UI.Button(new Rectangle(x, y, w, 50), "Hire a stablehand", hireCost >= 0 && s.Money >= hireCost, 20,
@@ -194,7 +194,7 @@ namespace HorseClicker
                 s.HireStablehand();
             y += 64;
 
-            Raylib.DrawText($"Rank: {Balance.StablehandTierNames[tier]}", x, y, 20, Color.Black);
+            Raylib.DrawText($"Rank: {Balance.StablehandTierNames[tier]}", x, y, 20, UI.Ink);
             y += 24;
             Raylib.DrawText($"Gathers {Balance.StablehandHayPerSecond[tier]:0.##} hay/s each", x, y, UI.SmallText, UI.Muted); y += 16;
             Raylib.DrawText($"Feeds a horse every {Balance.StablehandFeedDelay[tier]:0.##}s each", x, y, UI.SmallText, UI.Muted); y += 22;
@@ -215,9 +215,9 @@ namespace HorseClicker
                 y += 24;
             }
 
-            Raylib.DrawLine(x, y, x + w, y, new Color(200, 200, 200, 255));
+            Raylib.DrawLine(x, y, x + w, y, UI.Shade(55/255f));
             y += 12;
-            Raylib.DrawText($"Total: {s.HayPerSecond:0.##} hay per second", x, y, UI.SmallText, Color.Black);
+            Raylib.DrawText($"Total: {s.HayPerSecond:0.##} hay per second", x, y, UI.SmallText, UI.Ink);
             y += 14;
             Raylib.DrawText("Tip: they skip horses at max fitness.", x, y, UI.SmallText, UI.Muted);
             return y + 14;

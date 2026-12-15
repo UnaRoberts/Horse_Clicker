@@ -77,13 +77,13 @@ namespace HorseClicker
                 RaceHorse r;
                 if (lane == playerLane)
                 {
-                    r = new RaceHorse(chosenHorse.Texture, chosenHorse.Name, chosenHorse.SpeedMph, chosenHorse.Tint) { Owner = chosenHorse };
+                    r = new RaceHorse(chosenHorse.Texture, chosenHorse.Name, chosenHorse.SpeedMph, () => chosenHorse.Tint) { Owner = chosenHorse };
                 }
                 else
                 {
                     float mph = league.MinMph + Random.Shared.NextSingle() * (league.MaxMph - league.MinMph);
                     HorseType type = (HorseType)Random.Shared.Next(3);
-                    r = new RaceHorse(Art.HorseTexture(type), HorseNames.Random(racers.Select(x => x.Name).Append(chosenHorse.Name)), mph, new Color(90, 90, 90, 255));
+                    r = new RaceHorse(Art.HorseTexture(type), HorseNames.Random(racers.Select(x => x.Name).Append(chosenHorse.Name)), mph, () => UI.Shade(165/255f));
                 }
 
                 // Faster horses look bigger, like grown horses
@@ -196,7 +196,7 @@ namespace HorseClicker
             Vector2 top = new(mine.Position.X - mine.Width / 2, b.Y);
             if (!mine.Push())
             {
-                FloatingText.Spawn(">>", top, Color.Black);
+                FloatingText.Spawn(">>", top, UI.Ink);
                 // Red warning: the chance the NEXT click kills it
                 FloatingText.Spawn($"{mine.NextClickRisk * 100:0}% death risk", top + new Vector2(0, 20), Toast.Bad, UI.SmallText);
                 return;
@@ -211,7 +211,7 @@ namespace HorseClicker
                 s.RecordDeath(mine.Owner, Balance.Leagues[chosenLeague].Name, "was pushed too hard and collapsed mid-race");
                 if (chosenHorse == mine.Owner) chosenHorse = null;
             }
-            FloatingText.Spawn("X_X", top, Color.Black, 30);
+            FloatingText.Spawn("X_X", top, UI.Ink, 30);
             Toast.Show($"{mine.Name} collapsed on the track and died! Click the corpse to sell it.", Toast.Bad);
         }
 
@@ -239,7 +239,7 @@ namespace HorseClicker
             foreach (RaceHorse r in racers)
             {
                 int laneTop = (int)(r.Position.Y - LaneHeight * 0.55f);
-                Raylib.DrawText(r.IsPlayer ? $"YOU: {r.Name}" : r.Name, Sidebar.Width + 8, laneTop + 6, UI.SmallText, r.IsPlayer ? Color.Black : UI.Muted);
+                Raylib.DrawText(r.IsPlayer ? $"YOU: {r.Name}" : r.Name, Sidebar.Width + 8, laneTop + 6, UI.SmallText, r.IsPlayer ? UI.Ink : UI.Muted);
                 if (r.IsPlayer && r.Place == 0)
                 {
                     if (r.Dead)
@@ -250,33 +250,33 @@ namespace HorseClicker
                     if (!r.Dead && r.Boost > 0)
                     {
                         Rectangle b = r.Bounds;
-                        string lines = r.Boost > 0.4f ? "= = =" : r.Boost > 0.2f ? "= =" : "=";
+                        string lines = r.Boost > 0.4f ? ". . . . ." : r.Boost > 0.2f ? ". . ." : ".";
                         int w = Raylib.MeasureText(lines, 20);
-                        Raylib.DrawText(lines, (int)b.X - w - 6, (int)(b.Y + b.Height / 2 - 10), 20, Color.Black);
+                        Raylib.DrawText(lines, (int)b.X - w - 6, (int)(b.Y + b.Height / 2 - 10), 20, UI.Ink);
                     }
                     if (r.Dead && !r.Sold && Input.IsOver(r.Bounds)) UI.ShowHandCursor();
                 }
                 if (r.Place > 0)
                 {
                     int lx = (int)FinishX + 18, ly = (int)r.Position.Y - 10;
-                    Raylib.DrawRectangle(lx - 3, ly - 2, Raylib.MeasureText(Ordinal(r.Place), 20) + 6, 24, Color.White);
-                    Raylib.DrawText(Ordinal(r.Place), lx, ly, 20, r.Place == 1 ? UI.MoneyGreen : Color.Black);
+                    Raylib.DrawRectangle(lx - 3, ly - 2, Raylib.MeasureText(Ordinal(r.Place), 20) + 6, 24, UI.Background);
+                    Raylib.DrawText(Ordinal(r.Place), lx, ly, 20, r.Place == 1 ? UI.MoneyGreen : UI.Ink);
                 }
             }
 
             League league = Balance.Leagues[chosenLeague];
-            UI.TextCentered(league.Name, Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2, 12, 20, Color.Black);
+            UI.TextCentered(league.Name, Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2, 12, 20, UI.Ink);
 
             int centerX = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
             float step = CountdownSeconds / 3f;
             if (phase == Phase.Countdown)
             {
                 string n = countdown > 2 * step ? "3" : countdown > step ? "2" : "1";
-                UI.TextCentered(n, centerX, Game.ScreenHeight / 2 - 40, 80, Color.Black);
+                UI.TextCentered(n, centerX, Game.ScreenHeight / 2 - 40, 80, UI.Ink);
             }
             else if (phase == Phase.Running && raceTime < GoShowSeconds)
             {
-                UI.TextCentered("GO!", centerX, Game.ScreenHeight / 2 - 40, 80, Color.Black);
+                UI.TextCentered("GO!", centerX, Game.ScreenHeight / 2 - 40, 80, UI.Ink);
             }
 
             // After your first race you can skip straight to the results
@@ -308,40 +308,40 @@ namespace HorseClicker
             // Your lane is highlighted
             RaceHorse? mine = racers.FirstOrDefault(r => r.IsPlayer);
             if (mine != null)
-                Raylib.DrawRectangle(Sidebar.Width, (int)(mine.Position.Y - LaneHeight * 0.55f), screenW - Sidebar.Width, (int)LaneHeight, new Color(238, 238, 238, 255)); // your lane: light grey
+                Raylib.DrawRectangle(Sidebar.Width, (int)(mine.Position.Y - LaneHeight * 0.55f), screenW - Sidebar.Width, (int)LaneHeight, UI.Shade(17/255f)); // your lane: light grey
 
             //  - - - - - -
             for (int lane = 0; lane <= LaneCount; lane++)
             {
                 int y = (int)(LaneTop + lane * LaneHeight);
                 for (int x = Sidebar.Width; x < screenW; x += 20)
-                    Raylib.DrawLine(x, y, x + 10, y, Color.Gray);
+                    Raylib.DrawLine(x, y, x + 10, y, UI.Shade(125/255f));
             }
 
             // start and finish lines (checkered)
-            Raylib.DrawLine((int)StartX, (int)LaneTop, (int)StartX, screenH, Color.LightGray);
+            Raylib.DrawLine((int)StartX, (int)LaneTop, (int)StartX, screenH, UI.Shade(55/255f));
             int sq = 8;
             for (int y = (int)LaneTop, row = 0; y < screenH; y += sq, row++)
                 for (int c = 0; c < 2; c++)
                     if ((row + c) % 2 == 0)
-                        Raylib.DrawRectangle((int)FinishX + c * sq, y, sq, sq, Color.Black);
+                        Raylib.DrawRectangle((int)FinishX + c * sq, y, sq, sq, UI.Ink);
         }
 
         private void DrawResults()
         {
             int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
             Rectangle box = new(cx - 230, 150, 460, 360);
-            Raylib.DrawRectangleRec(box, new Color(255, 255, 255, 240));
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleRec(box, UI.Fade(UI.Background, 240));
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             RaceHorse mine = racers.First(r => r.IsPlayer);
             string headline = mine.Dead ? $"{mine.Name} DIED" : mine.Place == 1 ? "YOU WON!" : $"{Ordinal(mine.Place)} place";
-            UI.TextCentered(headline, cx, (int)box.Y + 16, 40, mine.Dead ? Toast.Bad : mine.Place == 1 ? UI.MoneyGreen : Color.Black);
+            UI.TextCentered(headline, cx, (int)box.Y + 16, 40, mine.Dead ? Toast.Bad : mine.Place == 1 ? UI.MoneyGreen : UI.Ink);
 
             int y = (int)box.Y + 70;
             foreach (RaceHorse r in finishOrder)
             {
-                Color c = r.IsPlayer ? Color.Black : UI.Muted;
+                Color c = r.IsPlayer ? UI.Ink : UI.Muted;
                 Raylib.DrawText($"{Ordinal(r.Place)}", (int)box.X + 40, y, 20, c);
                 Raylib.DrawText(r.Name, (int)box.X + 100, y, 20, c);
                 Raylib.DrawText($"{r.TopMph:0.0} mph", (int)box.X + 330, y, 20, c);
@@ -394,10 +394,10 @@ namespace HorseClicker
             int screenW = Game.ScreenWidth;
             int screenH = Game.ScreenHeight;
 
-            Raylib.DrawText("The Racetrack", left, 16, 40, Color.Black);
+            Raylib.DrawText("The Racetrack", left, 16, 40, UI.Ink);
 
             // --- 1. pick a horse
-            Raylib.DrawText("1. Pick your racer", left, 70, 20, Color.Black);
+            Raylib.DrawText("1. Pick your racer", left, 70, 20, UI.Ink);
             if (s.Horses.Count == 0)
             {
                 Raylib.DrawText("You don't have any horses yet. Buy one at Home!", left, 100, 20, UI.Muted);
@@ -425,7 +425,7 @@ namespace HorseClicker
                     chosenHorse = h;
 
                 UI.PictureFit(h.Texture, new Rectangle(x + 6, y + 6, 70, cardH - 12), away ? UI.Muted : h.Tint);
-                Raylib.DrawText(h.Name, x + 84, y + 8, 20, away ? UI.Muted : Color.Black);
+                Raylib.DrawText(h.Name, x + 84, y + 8, 20, away ? UI.Muted : UI.Ink);
                 Raylib.DrawText($"{h.Description} - {h.SpeedMph:0.0} mph", x + 84, y + 30, UI.SmallText, UI.Muted);
                 string status = away ? "Auto-racing" : h.IsRested ? "Ready!" : $"Resting {h.RestCooldown:0}s";
                 Raylib.DrawText(status, x + 84, y + 45, UI.SmallText, away ? Art.AccentInk : h.IsRested ? UI.MoneyGreen : Toast.Bad);
@@ -444,7 +444,7 @@ namespace HorseClicker
             // --- 2. pick a league
             int rx = left + cols * (cardW + gap) + 16;
             int rw = screenW - rx - 20;
-            Raylib.DrawText("2. Pick a race", rx, 70, 20, Color.Black);
+            Raylib.DrawText("2. Pick a race", rx, 70, 20, UI.Ink);
             int ly = 98;
             for (int i = 0; i < Balance.Leagues.Length; i++)
             {
@@ -453,8 +453,8 @@ namespace HorseClicker
                 if (UI.Button(r, "", true, selected: chosenLeague == i))
                     chosenLeague = i;
 
-                Raylib.DrawText(l.Name, rx + 10, ly + 8, 20, Color.Black);
-                Raylib.DrawText(l.EntryFee > 0 ? $"Entry ${l.EntryFee}" : "Free entry", rx + 10, ly + 32, UI.SmallText, Color.Black);
+                Raylib.DrawText(l.Name, rx + 10, ly + 8, 20, UI.Ink);
+                Raylib.DrawText(l.EntryFee > 0 ? $"Entry ${l.EntryFee}" : "Free entry", rx + 10, ly + 32, UI.SmallText, UI.Ink);
                 Raylib.DrawText($"Rivals run {l.MinMph:0}-{l.MaxMph:0} mph", rx + 10, ly + 46, UI.SmallText, UI.Muted);
                 Raylib.DrawText($"Prizes: ${l.Payouts[0]} / ${l.Payouts[1]} / ${l.Payouts[2]} / ${l.Payouts[3]} / ${l.Payouts[4]}", rx + 10, ly + 60, UI.SmallText, UI.MoneyGreen);
                 ly += 100;
@@ -543,12 +543,12 @@ namespace HorseClicker
             int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
             Rectangle box = new(cx - 330, 120, 660, 360);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 20;
-            UI.TextCentered($"Enroll {h.Name} in auto-race?", cx, y, 30, Color.Black); y += 46;
-            UI.TextCentered($"{h.Name} will race the {l.Name} over and over,", cx, y, 20, Color.Black); y += 24;
-            UI.TextCentered("even while you're at Home or in battle.", cx, y, 20, Color.Black); y += 32;
+            UI.TextCentered($"Enroll {h.Name} in auto-race?", cx, y, 30, UI.Ink); y += 46;
+            UI.TextCentered($"{h.Name} will race the {l.Name} over and over,", cx, y, 20, UI.Ink); y += 24;
+            UI.TextCentered("even while you're at Home or in battle.", cx, y, 20, UI.Ink); y += 32;
             UI.TextCentered($"Every race: ${l.EntryFee} entry fee, then a stablehand brings a {Balance.AutoRaceSnackCost(h.Type)}-hay snack.", cx, y, UI.SmallText, UI.Muted); y += 18;
             UI.TextCentered("Watch it on the little track at the bottom of the pen.", cx, y, UI.SmallText, UI.Muted); y += 30;
             UI.TextCentered("No stablehand or not enough hay = EXHAUSTED.", cx, y, 20, Toast.Bad); y += 24;

@@ -14,7 +14,7 @@ namespace HorseClicker
         private float smokeTimer;
 
         // Charred: dark grey ink instead of the horse's colour (the game stays monochrome)
-        private static readonly Color Charred = new(55, 55, 55, 255);
+        private static Color Charred => UI.Shade(200 / 255f); // follows the theme
 
         public PenCorpse(Horse horse) : base(Art.HorseTexture(horse.Type))
         {
@@ -146,7 +146,7 @@ namespace HorseClicker
                 // Black while hot, fading through grey to nothing
                 byte grey = (byte)(b.Bounces ? 170 * (1 - t) : 150);
                 byte alpha = (byte)(255 * MathF.Min(1f, t * 2.5f));
-                UI.TextCentered(b.Ch.ToString(), (int)b.Pos.X, (int)b.Pos.Y - b.Size / 2, b.Size, new Color(grey, grey, grey, alpha));
+                UI.TextCentered(b.Ch.ToString(), (int)b.Pos.X, (int)b.Pos.Y - b.Size / 2, b.Size, UI.Fade(UI.Shade((255 - grey) / 255f), alpha));
             }
         }
 

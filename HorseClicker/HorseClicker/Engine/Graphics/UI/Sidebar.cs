@@ -17,6 +17,7 @@ namespace HorseClicker
 
         /// <summary> Where the Home / Race / Battle button is (the tutorial points at them). </summary>
         public static Rectangle ButtonRect(SceneId id) => new(10, 10 + (int)id * (80 + 14), 80, 80);
+        public static Rectangle MenuRect => new(10, Game.ScreenHeight - 44, 80, 34);
 
         public Sidebar(SceneManager scenes)
         {
@@ -48,8 +49,8 @@ namespace HorseClicker
         public override void Draw()
         {
             int height = Game.ScreenHeight;
-            Raylib.DrawRectangle(0, 0, Width, height, Color.White);
-            Raylib.DrawLine(Width, 0, Width, height, Color.Black);
+            Raylib.DrawRectangle(0, 0, Width, height, UI.Background);
+            Raylib.DrawLine(Width, 0, Width, height, UI.Ink);
 
             foreach (var button in buttons)
             {
@@ -57,14 +58,14 @@ namespace HorseClicker
                 bool hover = Input.IsOver(button.Area);
                 Rectangle a = button.Area;
 
-                Raylib.DrawRectangleRec(a, active ? Color.LightGray : hover ? UI.Hover : Color.White);
-                Raylib.DrawRectangleLinesEx(a, 2, Color.Black);
+                Raylib.DrawRectangleRec(a, active ? UI.Shade(55/255f) : hover ? UI.Hover : UI.Background);
+                Raylib.DrawRectangleLinesEx(a, 2, UI.Ink);
                 if (hover) UI.ShowHandCursor();
 
                 Rectangle iconBox = new(a.X + 12, a.Y + 6, a.Width - 24, a.Height - 32);
                 DrawIcon(button.Id, iconBox);
 
-                UI.TextCentered(button.Label, (int)(a.X + a.Width / 2), (int)(a.Y + a.Height - 22), 20, Color.Black);
+                UI.TextCentered(button.Label, (int)(a.X + a.Width / 2), (int)(a.Y + a.Height - 22), 20, UI.Ink);
             }
 
             DrawStats(GameState.Current, 292, out Rectangle deadRow, out Rectangle territoryRows);
@@ -90,7 +91,7 @@ namespace HorseClicker
             if (UI.Button(new Rectangle(10, height - 84, 80, 34), "Save", fontSize: 20))
                 SaveButton.Save(GameState.Current, announce: true);
 
-            if (UI.Button(new Rectangle(10, height - 44, 80, 34), "Menu", fontSize: 20))
+            if (UI.Button(MenuRect, "Menu", fontSize: 20))
                 MenuRequested = true; // saves and goes back to the title screen
         }
 
@@ -98,9 +99,9 @@ namespace HorseClicker
         private static void DrawStats(GameState s, int y, out Rectangle deadRow, out Rectangle territoryRows)
         {
             const int left = 10, right = Width - 10;
-            Raylib.DrawText("STATS", left, y, UI.SmallText, Color.Black);
+            Raylib.DrawText("STATS", left, y, UI.SmallText, UI.Ink);
             y += 15;
-            Raylib.DrawLine(left, y, right, y, Color.Black);
+            Raylib.DrawLine(left, y, right, y, UI.Ink);
             y += 7;
 
             Raylib.DrawText(UI.Money(s.Money), left, y, 20, UI.MoneyGreen);
@@ -115,28 +116,28 @@ namespace HorseClicker
             void Heading(string text)
             {
                 y += 4;
-                Raylib.DrawText(text, left, y, UI.SmallText, Color.Black);
+                Raylib.DrawText(text, left, y, UI.SmallText, UI.Ink);
                 y += 16;
             }
 
-            Row("Hay", ((int)s.Hay).ToString(), Color.Black);
-            Row("Time", UI.Time(s.RunSeconds), s.HasWon ? UI.MoneyGreen : Color.Black);
+            Row("Hay", ((int)s.Hay).ToString(), UI.Ink);
+            Row("Time", UI.Time(s.RunSeconds), s.HasWon ? UI.MoneyGreen : UI.Ink);
 
             // (short labels so the bigger text fits the 100px sidebar)
             // Playtest: "Land 4/5" confused people, so it's spelled out as territories conquered
             int territoryTop = y;
             Heading("TERRITORY");
-            Row("Won", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", s.HasWon ? UI.MoneyGreen : Color.Black);
+            Row("Won", $"{s.TerritoriesConquered}/{Balance.Territories.Length}", s.HasWon ? UI.MoneyGreen : UI.Ink);
             territoryRows = new Rectangle(left - 4, territoryTop, right - left + 8, y - territoryTop);
 
             Heading("HORSES");
-            Row("Bought", s.HorsesBought.ToString(), Color.Black);
+            Row("Bought", s.HorsesBought.ToString(), UI.Ink);
             deadRow = new Rectangle(left - 4, y - 2, right - left + 8, 16);
-            Row("Dead", s.HorsesLost.ToString(), s.HorsesLost > 0 ? Toast.Bad : Color.Black);
-            Row("Killed", s.EnemiesKilled.ToString(), Color.Black);
+            Row("Dead", s.HorsesLost.ToString(), s.HorsesLost > 0 ? Toast.Bad : UI.Ink);
+            Row("Killed", s.EnemiesKilled.ToString(), UI.Ink);
             Heading("WINS");
-            Row("Races", s.RacesWon.ToString(), Color.Black);
-            Row("Battles", s.BattlesWon.ToString(), Color.Black);
+            Row("Races", s.RacesWon.ToString(), UI.Ink);
+            Row("Battles", s.BattlesWon.ToString(), UI.Ink);
         }
 
         private static void DrawIcon(SceneId id, Rectangle box)
@@ -144,19 +145,19 @@ namespace HorseClicker
             switch (id)
             {
                 case SceneId.Pen:
-                    UI.PictureFit(Art.Home, box, Color.Black);
+                    UI.PictureFit(Art.Home, box, UI.Ink);
                     break;
                 case SceneId.Race:
-                    UI.PictureFit(Art.FinishFlag, box, Color.Black);
+                    UI.PictureFit(Art.FinishFlag, box, UI.Ink);
                     break;
                 case SceneId.Battle:
                     // crossed swords, like the sketch
                     Vector2 c = new(box.X + box.Width / 2, box.Y + box.Height / 2);
                     float r = MathF.Min(box.Width, box.Height) / 2 - 2;
-                    Raylib.DrawLineEx(c + new Vector2(-r, -r), c + new Vector2(r, r), 4, Color.Black);
-                    Raylib.DrawLineEx(c + new Vector2(r, -r), c + new Vector2(-r, r), 4, Color.Black);
-                    Raylib.DrawLineEx(c + new Vector2(-r * 0.2f, r * 0.55f), c + new Vector2(-r * 0.75f, r * 0.0f), 3, Color.Black);
-                    Raylib.DrawLineEx(c + new Vector2(r * 0.2f, r * 0.55f), c + new Vector2(r * 0.75f, r * 0.0f), 3, Color.Black);
+                    Raylib.DrawLineEx(c + new Vector2(-r, -r), c + new Vector2(r, r), 4, UI.Ink);
+                    Raylib.DrawLineEx(c + new Vector2(r, -r), c + new Vector2(-r, r), 4, UI.Ink);
+                    Raylib.DrawLineEx(c + new Vector2(-r * 0.2f, r * 0.55f), c + new Vector2(-r * 0.75f, r * 0.0f), 3, UI.Ink);
+                    Raylib.DrawLineEx(c + new Vector2(r * 0.2f, r * 0.55f), c + new Vector2(r * 0.75f, r * 0.0f), 3, UI.Ink);
                     break;
             }
         }

@@ -58,7 +58,7 @@ namespace HorseClicker
             Type = type;
             Size = size;
             Fitness = fitness;
-            Tint = Art.HorseInk(type);
+            base.Tint = Art.HorseInk(type);
             ApplySize();
             stateTimer = Random.Shared.NextSingle() * 2f;
         }
@@ -177,8 +177,12 @@ namespace HorseClicker
                 PenArea.Y + 50 + Random.Shared.NextSingle() * MathF.Max(1, PenArea.Height - 100));
         }
 
+        /// <summary> Its ink colour in the current theme (so switching themes recolours horses straight away). </summary>
+        public new Color Tint => Art.HorseInk(Type);
+
         public override void Draw()
         {
+            base.Tint = Tint;
             float baseScale = Scale;
             Vector2 basePos = Position;
             Scale *= 1f + growPop * 0.35f * MathF.Sin(growPop * MathF.PI);
@@ -206,11 +210,11 @@ namespace HorseClicker
             {
                 float full = Balance.FeedCooldown(Size);
                 float t = 1f - FeedCooldown / full;
-                UI.Bar(new Rectangle(x, y, barW, 5), t, new Color(200, 170, 60, 255));
+                UI.Bar(new Rectangle(x, y, barW, 5), t, Art.HayInk);
             }
             else
             {
-                UI.TextCentered("hungry!", (int)(b.X + b.Width / 2), y - 6, UI.SmallText, new Color(200, 90, 0, 255));
+                UI.TextCentered("hungry!", (int)(b.X + b.Width / 2), y - 6, UI.SmallText, Toast.Bad);
             }
 
             if (hovered)

@@ -52,7 +52,7 @@ namespace HorseClicker
         public const int Height = (23 + 1 + CauseLines) * LineH + 6; // 23 rows of art, a gap, the cause
 
         // Monochrome, like the rest of the game's ink
-        private static readonly Color Ink = Color.Black;
+        private static Color Ink => UI.Ink;
 
         public static void Draw(FallenHorse g, int x, int y, int cellWidth)
         {

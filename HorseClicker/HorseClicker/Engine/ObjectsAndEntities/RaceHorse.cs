@@ -26,12 +26,14 @@ internal class RaceHorse : Sprite
     private float wobbleTimer;
     private float elapsed;
     private float gallop;             // for the bouncing animation
+    private readonly Func<Color> ink; // asked every frame, so it follows the theme
 
-    public RaceHorse(Texture2D texture, string name, float topMph, Color ink) : base(texture)
+    public RaceHorse(Texture2D texture, string name, float topMph, Func<Color> ink) : base(texture)
     {
         Name = name;
         TopMph = topMph;
-        Tint = ink;
+        this.ink = ink;
+        Tint = ink();
     }
 
     public float CurrentPixelsPerSecond
@@ -65,7 +67,7 @@ internal class RaceHorse : Sprite
         Position.X -= Width * (Pivot.X - 0.5f);
         Pivot = new System.Numerics.Vector2(0.5f, 0.5f);
         Rotation = 180;
-        Tint = new Color(150, 150, 150, 255);
+        Tint = UI.Shade(105 / 255f);
     }
 
     public override void Update(float deltaTime)
@@ -99,6 +101,7 @@ internal class RaceHorse : Sprite
             Position.Y -= MathF.Abs(MathF.Sin(gallop)) * 5f;
             Rotation = MathF.Sin(gallop) * 3f;
         }
+        Tint = Dead ? UI.Shade(105 / 255f) : ink();
         base.Draw();
         Position.Y = y;
         Rotation = rot;

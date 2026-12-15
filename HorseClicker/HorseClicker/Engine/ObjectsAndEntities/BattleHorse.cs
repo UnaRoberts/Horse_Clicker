@@ -24,7 +24,7 @@ namespace HorseClicker
         public float HitFlash;       // > 0 right after getting hit
         public float Speed => Balance.BattleMoveSpeed * (Balance.HasWings(Type) ? Balance.PegasusMoveBonus : 1f);
 
-        private readonly Color ink;
+        private Color ink => IsPlayer ? Art.HorseInk(Type) : Art.EnemyInk; // follows the theme
 
         public BattleHorse(HorseType type, HorseSize size, string name, bool isPlayer, Horse? owner = null, int bonusHp = 0)
             : base(Art.HorseTexture(type))
@@ -37,7 +37,6 @@ namespace HorseClicker
             MaxHp = Hp = Balance.Health(type, size) + bonusHp;
             Power = Balance.Power(type, size);
             Scale = Balance.SpriteWidth(size) * 0.85f / Texture.Width;
-            ink = isPlayer ? Art.HorseInk(type) : Art.EnemyInk;
             Tint = ink;
             FaceRight(isPlayer); // art faces right; enemies start facing left
         }
@@ -71,7 +70,7 @@ namespace HorseClicker
         public void Die()
         {
             Rotation = 180; // legs in the air :(
-            Tint = new Color(150, 150, 150, 255);
+            Tint = UI.Shade(105/255f);
         }
 
         public override void Update(float deltaTime)
@@ -90,6 +89,7 @@ namespace HorseClicker
                 Tint = new Color(255, 120, 0, 255);
             }
             else if (!Dead) Tint = ink;
+            else Tint = UI.Shade(105/255f);
 
             base.Draw();
             Position = basePos;
@@ -99,7 +99,7 @@ namespace HorseClicker
             {
                 // Your fallen horses keep their name tag, so you can see who died
                 Rectangle b = Bounds;
-                UI.TextCentered(Name, (int)(b.X + b.Width / 2), (int)(b.Y + b.Height + 2), UI.SmallText, new Color(120, 120, 120, 255));
+                UI.TextCentered(Name, (int)(b.X + b.Width / 2), (int)(b.Y + b.Height + 2), UI.SmallText, UI.Shade(135/255f));
             }
         }
 
@@ -112,11 +112,11 @@ namespace HorseClicker
             int y = (int)b.Y - 12;
             for (int i = 0; i < MaxHp; i++)
             {
-                Color c = i < Hp ? (IsPlayer ? new Color(40, 160, 60, 255) : new Color(200, 40, 40, 255)) : new Color(220, 220, 220, 255);
+                Color c = i < Hp ? (IsPlayer ? Toast.Good : Toast.Bad) : UI.Shade(35/255f);
                 Raylib.DrawRectangle(x + i * (pip + gap), y, pip, pip, c);
-                Raylib.DrawRectangleLines(x + i * (pip + gap), y, pip, pip, new Color(60, 60, 60, 255));
+                Raylib.DrawRectangleLines(x + i * (pip + gap), y, pip, pip, UI.Shade(195/255f));
             }
-            UI.TextCentered(Name, (int)(b.X + b.Width / 2), y - 14, UI.SmallText, IsPlayer ? Color.Black : Art.EnemyInk);
+            UI.TextCentered(Name, (int)(b.X + b.Width / 2), y - 14, UI.SmallText, IsPlayer ? UI.Ink : Art.EnemyInk);
         }
     }
 }

@@ -39,7 +39,7 @@ internal static class Program
             // A 2D camera zooms the whole 1100x660 game to fit the window
             Camera2D camera = new() { Offset = new Vector2(offsetX, offsetY), Zoom = scale };
             Raylib.BeginMode2D(camera);
-            Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, Color.White);
+            Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, UI.Background);
             game.Draw();
             Raylib.EndMode2D();
 

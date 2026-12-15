@@ -196,7 +196,7 @@ namespace HorseClicker
                         target.HitFlash = 1f;
                         noHitTimer = 0;
                         reachBoost = 0;
-                        if (!skipping) FloatingText.Spawn($"-{f.Power}", new Vector2(target.Position.X, target.Bounds.Y - 10), new Color(220, 40, 40, 255));
+                        if (!skipping) FloatingText.Spawn($"-{f.Power}", new Vector2(target.Position.X, target.Bounds.Y - 10), Toast.Bad);
                         if (target.Dead)
                         {
                             target.Die();
@@ -398,8 +398,8 @@ namespace HorseClicker
 
             Territory t = Balance.Territories[foughtTerritory];
             int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
-            UI.TextCentered(phase == Phase.Fighting ? $"Battle for {t.Name}!" : t.Name, cx, 14, 20, Color.Black);
-            Raylib.DrawLine(Sidebar.Width, (int)FieldTop, Game.ScreenWidth, (int)FieldTop, new Color(220, 220, 220, 255));
+            UI.TextCentered(phase == Phase.Fighting ? $"Battle for {t.Name}!" : t.Name, cx, 14, 20, UI.Ink);
+            Raylib.DrawLine(Sidebar.Width, (int)FieldTop, Game.ScreenWidth, (int)FieldTop, UI.Shade(35/255f));
 
             // dead first so living horses are drawn on top
             foreach (BattleHorse f in fighters.Where(f => f.Dead)) f.Draw();
@@ -422,8 +422,8 @@ namespace HorseClicker
         private void DrawAftermath(int cx)
         {
             Rectangle box = new(cx - 270, FieldTop + 6, 540, fallenThisBattle.Count > 0 ? 128 : 110);
-            Raylib.DrawRectangleRec(box, new Color(255, 255, 255, 235));
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleRec(box, UI.Fade(UI.Background, 235));
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 10;
             string headline = won
@@ -439,7 +439,7 @@ namespace HorseClicker
             string losses = lost == 0 ? "All your horses made it home!" : lost == 1 ? "1 horse fell in battle. So sad." : $"{lost} horses fell in battle. So sad.";
             if (GameState.Current.Horses.Count == 0)
                 losses += GameState.Current.NeedsRescue ? " Head Home: a stray pony needs a new owner." : " Head Home to buy a new horse.";
-            UI.TextCentered(losses, cx, y, UI.SmallText, Color.Black);
+            UI.TextCentered(losses, cx, y, UI.SmallText, UI.Ink);
             y += 15;
             if (fallenThisBattle.Count > 0)
             {
@@ -487,12 +487,12 @@ namespace HorseClicker
             int screenW = Game.ScreenWidth;
             int screenH = Game.ScreenHeight;
 
-            Raylib.DrawText("Battle for Territory", left, 16, 40, Color.Black);
+            Raylib.DrawText("Battle for Territory", left, 16, 40, UI.Ink);
             string progress = $"Conquered {s.TerritoriesConquered}/{Balance.Territories.Length}";
-            Raylib.DrawText(progress, screenW - Raylib.MeasureText(progress, 20) - 20, 28, 20, Color.Black);
+            Raylib.DrawText(progress, screenW - Raylib.MeasureText(progress, 20) - 20, 28, 20, UI.Ink);
 
             // --- territories
-            Raylib.DrawText("1. Choose a territory", left, 70, 20, Color.Black);
+            Raylib.DrawText("1. Choose a territory", left, 70, 20, UI.Ink);
             int tw = 400, th = 92;
             for (int i = 0; i < Balance.Territories.Length; i++)
             {
@@ -506,7 +506,7 @@ namespace HorseClicker
                 if (UI.Button(r, "", !locked, selected: chosenTerritory == i))
                     chosenTerritory = i;
 
-                Color c = locked ? UI.Muted : Color.Black;
+                Color c = locked ? UI.Muted : UI.Ink;
                 Raylib.DrawText($"{i + 1}. {t.Name}", left + 10, y + 8, 20, c);
                 string status = conquered ? "CONQUERED" : next ? "NEXT TARGET" : "LOCKED";
                 Color statusColor = conquered ? UI.MoneyGreen : next ? Toast.Bad : UI.Muted;
@@ -527,7 +527,7 @@ namespace HorseClicker
             int maxTeam = MaxTeamNow(chosen);
             string maxText = chosen.MaxTeam == Balance.AllHorses ? "all" : chosen.MaxTeam.ToString();
             string needs = chosen.MaxTeam == Balance.AllHorses ? $"{chosen.MinTeam}+" : $"{chosen.MinTeam}-{chosen.MaxTeam}";
-            Raylib.DrawText($"2. Pick your team ({team.Count}, needs {needs})", rx, 70, 20, Color.Black);
+            Raylib.DrawText($"2. Pick your team ({team.Count}, needs {needs})", rx, 70, 20, UI.Ink);
             List<Horse> home = s.HorsesHome; // the auto-racer is away at the track
 
             if (home.Count == 0)
@@ -564,7 +564,7 @@ namespace HorseClicker
                     else Toast.Show($"{chosen.Name}: at most {maxText} horses.", Toast.Bad);
                 }
                 UI.PictureFit(h.Texture, new Rectangle(rx + 6, y + 5, 56, cardH - 10), h.Tint);
-                Raylib.DrawText(h.Name, rx + 70, y + 8, 20, Color.Black);
+                Raylib.DrawText(h.Name, rx + 70, y + 8, 20, UI.Ink);
                 Raylib.DrawText($"{h.Description}   HP {h.MaxHealth}   Power {h.Power}", rx + 70, y + 31, UI.SmallText, UI.Muted);
                 Raylib.DrawText(inTeam ? "IN TEAM" : "", rx + rw - 60, y + 8, UI.SmallText, UI.MoneyGreen);
             }
@@ -572,7 +572,7 @@ namespace HorseClicker
 
             // --- fight button
             int teamHp = team.Sum(h => h.MaxHealth), teamPow = team.Sum(h => h.Power);
-            Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 8, UI.SmallText, Color.Black);
+            Raylib.DrawText($"Team: {team.Count} horses, {teamHp} HP, {teamPow} Power", rx, listBottom + 8, UI.SmallText, UI.Ink);
             bool allIn = team.Count > 0 && team.Count == s.Horses.Count;
             string enemyText = $"{chosen.Name} defends with {chosen.EnemyCountText} horses{(chosen.EnemyBonusHp > 0 ? $" (+{chosen.EnemyBonusHp} HP each)" : "")}. More horses = better odds!";
             Raylib.DrawText(enemyText, rx, listBottom + 24, UI.SmallText, UI.Muted);
@@ -615,13 +615,13 @@ namespace HorseClicker
             Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, new Color(0, 0, 0, 140));
             Rectangle box = new(cx - 330, 110, 660, 420);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 22;
             UI.TextCentered("YOU KILLED ALL YOUR HORSES ;-;", cx, y, 30, Toast.Bad); y += 46;
-            UI.TextCentered("But don't worry!", cx, y, 20, Color.Black); y += 28;
-            UI.TextCentered("You have enough money from their corpses", cx, y, 20, Color.Black); y += 24;
-            UI.TextCentered("to buy a new wee baby horse...", cx, y, 20, Color.Black); y += 30;
+            UI.TextCentered("But don't worry!", cx, y, 20, UI.Ink); y += 28;
+            UI.TextCentered("You have enough money from their corpses", cx, y, 20, UI.Ink); y += 24;
+            UI.TextCentered("to buy a new wee baby horse...", cx, y, 20, UI.Ink); y += 30;
             UI.TextCentered("Would you like to purchase one?", cx, y, 20, UI.Muted); y += 36;
 
             // Which 3 horses to offer
@@ -642,7 +642,7 @@ namespace HorseClicker
                     break;
                 }
                 UI.PictureFit(Art.HorseTexture(type), new Rectangle(card.X + 20, card.Y + 8, cardW - 40, 72), Art.HorseInk(type));
-                UI.TextCentered(type.Label(), (int)(card.X + cardW / 2), (int)card.Y + 84, 20, Color.Black);
+                UI.TextCentered(type.Label(), (int)(card.X + cardW / 2), (int)card.Y + 84, 20, UI.Ink);
                 UI.TextCentered($"${Balance.HorsePrice(type)}", (int)(card.X + cardW / 2), (int)card.Y + 106, 20, UI.MoneyGreen);
             }
 
@@ -663,12 +663,12 @@ namespace HorseClicker
             int cx = Sidebar.Width + (Game.ScreenWidth - Sidebar.Width) / 2;
             Rectangle box = new(cx - 320, 130, 640, 330);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 22;
             UI.TextCentered("Risk it all?", cx, y, 40, Toast.Bad); y += 54;
-            UI.TextCentered($"You're sending EVERY horse you own ({s.Horses.Count}) into battle.", cx, y, 20, Color.Black); y += 28;
-            UI.TextCentered("If things go wrong, you could lose them all.", cx, y, 20, Color.Black); y += 36;
+            UI.TextCentered($"You're sending EVERY horse you own ({s.Horses.Count}) into battle.", cx, y, 20, UI.Ink); y += 28;
+            UI.TextCentered("If things go wrong, you could lose them all.", cx, y, 20, UI.Ink); y += 36;
             UI.TextCentered("Leave one behind in the pen as a witness,", cx, y, 20, UI.Muted); y += 24;
             UI.TextCentered("and you can always keep playing.", cx, y, 20, UI.Muted); y += 30;
 
@@ -708,7 +708,7 @@ namespace HorseClicker
             for (int i = 0; i < 3; i++)
             {
                 Rectangle r = new(box.X + box.Width - (i + 1) * (w * 0.8f) - 4, box.Y + box.Height - w * 0.7f, w, w * 0.7f);
-                UI.Picture(Art.Earth, r, locked ? new Color(200, 200, 200, 255) : Art.EnemyInk, flip: true);
+                UI.Picture(Art.Earth, r, locked ? UI.Shade(55/255f) : Art.EnemyInk, flip: true);
             }
         }
     }

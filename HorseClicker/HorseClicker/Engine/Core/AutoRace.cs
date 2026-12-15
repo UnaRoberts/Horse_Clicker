@@ -176,7 +176,7 @@ public class AutoRace
     /// <summary> Runs one RaceHorse down the real track length with the real speed wobble. </summary>
     private static float SimulateFinishTime(float mph)
     {
-        RaceHorse r = new(Art.Earth, "", mph, Color.Black);
+        RaceHorse r = new(Art.Earth, "", mph, () => UI.Ink);
         const float step = 1f / 60f;
         float t = 0;
         while (r.Position.X < RaceScene.TrackLength && t < 120f)

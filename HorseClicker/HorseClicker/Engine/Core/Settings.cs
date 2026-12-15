@@ -14,6 +14,9 @@ namespace HorseClicker
         public static bool Autosave = true;
         public static bool ConfirmSell = true;
         public static bool Tutorials = true; // new games start with the tutorial pop-ups
+        public static string ThemeId = Theme.Default.Id; // colour theme for the whole game (see Theme.cs)
+        // First-achievement tutorial (see Tutorial.cs): 0 = not shown yet, 1 = shown (pointing the way to the themes), 2 = done
+        public static int AchievementTour;
 
         public static string SettingsPath => Path.Combine(SaveButton.SaveFolder, "settings.txt");
 
@@ -27,7 +30,8 @@ namespace HorseClicker
                     int colon = raw.IndexOf(':');
                     if (colon < 0) continue;
                     string key = raw[..colon].Trim();
-                    bool on = raw[(colon + 1)..].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+                    string value = raw[(colon + 1)..].Trim();
+                    bool on = value.Equals("true", StringComparison.OrdinalIgnoreCase);
                     switch (key)
                     {
                         case "fullscreen": Fullscreen = on; break;
@@ -35,6 +39,8 @@ namespace HorseClicker
                         case "autosave": Autosave = on; break;
                         case "confirmSell": ConfirmSell = on; break;
                         case "tutorials": Tutorials = on; break;
+                        case "theme": ThemeId = value; break;
+                        case "achievementTour": int.TryParse(value, out AchievementTour); break;
                     }
                 }
             }
@@ -56,6 +62,8 @@ namespace HorseClicker
                     $"autosave: {Autosave}",
                     $"confirmSell: {ConfirmSell}",
                     $"tutorials: {Tutorials}",
+                    $"theme: {ThemeId}",
+                    $"achievementTour: {AchievementTour}",
                 });
             }
             catch (Exception e)

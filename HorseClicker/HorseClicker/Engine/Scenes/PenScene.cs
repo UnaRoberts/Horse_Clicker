@@ -146,7 +146,7 @@ namespace HorseClicker
             Vector2 top = new(horse.Position.X, horse.Bounds.Y);
             if (!horse.Pet())
             {
-                FloatingText.Spawn("<3", top, new Color(230, 60, 120, 255));
+                FloatingText.Spawn("<3", top, Art.UnicornInk);
                 // Red warning once it's getting dangerous (red = warning, like the rest of the game)
                 if (horse.CombustChance >= Balance.CombustWarnChance)
                     FloatingText.Spawn($"{horse.CombustChance * 100:0}% hot!", top + new Vector2(0, 20), Toast.Bad, UI.SmallText);
@@ -159,7 +159,7 @@ namespace HorseClicker
         {
             AsciiBurst.Explode(horse.Position, horse.Width);
             corpses.Add(new PenCorpse(horse));
-            FloatingText.Spawn("*KABOOM*", new Vector2(horse.Position.X, horse.Bounds.Y - 10), Color.Black, 30);
+            FloatingText.Spawn("*KABOOM*", new Vector2(horse.Position.X, horse.Bounds.Y - 10), UI.Ink, 30);
             s.RecordDeath(horse, "the pen", "spontaneously combusted from too much petting");
             Toast.Show($"{horse.Name} spontaneously combusted! Too much love.", Toast.Bad);
         }
@@ -295,7 +295,7 @@ namespace HorseClicker
         private void DrawPen(GameState s)
         {
             Rectangle f = Fence;
-            Raylib.DrawRectangleRec(f, Color.White);
+            Raylib.DrawRectangleRec(f, UI.Background);
             UI.Picture(Art.Pen, f, Art.FenceInk);
 
             // Horses further down the screen are drawn last so they appear in front
@@ -310,7 +310,7 @@ namespace HorseClicker
             {
                 if (h == dropTarget)
                 {
-                    Color c = h.IsHungry ? new Color(60, 180, 60, 255) : new Color(200, 60, 60, 255);
+                    Color c = h.IsHungry ? Toast.Good : Toast.Bad;
                     Raylib.DrawRectangleLinesEx(h.Bounds, 2, c);
                 }
                 h.Draw();
@@ -378,7 +378,7 @@ namespace HorseClicker
         {
             int x = StripX;
             int h = Game.ScreenHeight;
-            Raylib.DrawLine(x, 0, x, h, new Color(200, 200, 200, 255));
+            Raylib.DrawLine(x, 0, x, h, UI.Shade(55/255f));
 
             // Hay bale: click to gather, drag to feed
             Rectangle bale = BaleArea;
@@ -394,7 +394,7 @@ namespace HorseClicker
             int mid = x + StripWidth / 2;
             string hay = ((int)s.Hay).ToString();
             int haySize = Raylib.MeasureText(hay, 20) > StripWidth - 8 ? UI.SmallText : 20;
-            UI.TextCentered(hay, mid, 90, haySize, Color.Black);
+            UI.TextCentered(hay, mid, 90, haySize, UI.Ink);
             UI.TextCentered(s.HayPerSecond > 0 ? $"hay  +{s.HayPerSecond:0.##}/s" : "hay", mid, 112, UI.SmallText, UI.Muted);
 
             // Stablehands (stick figures like the mockup)
@@ -402,18 +402,18 @@ namespace HorseClicker
             {
                 Vector2 p = StablehandPosition(i);
                 bool throwing = s.Stablehands[i].BusyAnim > 0;
-                UI.StickFigure((int)p.X, (int)p.Y + (throwing ? -3 : 0), throwing, Color.Black);
+                UI.StickFigure((int)p.X, (int)p.Y + (throwing ? -3 : 0), throwing, UI.Ink);
             }
             if (s.Stablehands.Count == 0)
             {
-                UI.StickFigure((int)StablehandPosition(0).X, (int)StablehandPosition(0).Y, false, new Color(210, 210, 210, 255));
+                UI.StickFigure((int)StablehandPosition(0).X, (int)StablehandPosition(0).Y, false, UI.Shade(45/255f));
                 UI.TextCentered("hire in", mid, 213, UI.SmallText, UI.Muted);
                 UI.TextCentered("Stablehands", mid, 227, UI.SmallText, UI.Muted);
             }
 
             // Horses, then money, at the bottom of the column
             UI.TextCentered("horses", mid, h - 76, UI.SmallText, UI.Muted);
-            UI.TextCentered($"{s.Horses.Count}/{s.PenCapacity}", mid, h - 62, 20, Color.Black);
+            UI.TextCentered($"{s.Horses.Count}/{s.PenCapacity}", mid, h - 62, 20, UI.Ink);
             string money = UI.Money(s.Money);
             int moneySize = Raylib.MeasureText(money, 20) > StripWidth - 8 ? UI.SmallText : 20;
             UI.TextCentered(money, mid, h - 32, moneySize, UI.MoneyGreen);

@@ -9,10 +9,10 @@ namespace HorseClicker;
 /// </summary>
 public static class AutoRaceTrack
 {
-    private static readonly Color LaneLine = new(215, 215, 215, 255);
-    private static readonly Color MyLane = new(238, 238, 238, 255);
-    private static readonly Color TiredLane = new(255, 225, 225, 255);
-    private static readonly Color SprintLane = new(255, 238, 215, 255);
+    private static Color LaneLine => UI.Shade(40/255f);
+    private static Color MyLane => UI.Shade(17/255f);
+    private static Color TiredLane => Theme.Mix(UI.Background, Toast.Bad, 0.13f);
+    private static Color SprintLane => Theme.Mix(UI.Background, Art.HayInk, 0.12f);
 
     /// <summary> Set while hovering a Sprint button. The pen draws it last so it sits on top of the shop. </summary>
     public static string[]? PendingTooltip;
@@ -20,14 +20,14 @@ public static class AutoRaceTrack
     public static void Draw(GameState s, Rectangle bar)
     {
         PendingTooltip = null;
-        Raylib.DrawRectangleRec(bar, Color.White);
-        Raylib.DrawRectangleLinesEx(bar, 1, new Color(200, 200, 200, 255));
+        Raylib.DrawRectangleRec(bar, UI.Background);
+        Raylib.DrawRectangleLinesEx(bar, 1, UI.Shade(55/255f));
         int cx = (int)(bar.X + bar.Width / 2);
         int y = (int)bar.Y;
 
         if (!s.AutoRaceUnlocked)
         {
-            UI.TextCentered("AUTO-RACE (locked)", cx, y + 22, UI.SmallText, Color.Black);
+            UI.TextCentered("AUTO-RACE (locked)", cx, y + 22, UI.SmallText, UI.Ink);
             string progress = string.Join("   ", Balance.Leagues.Select((l, i) => $"{l.Name}: {(s.LeaguesWon[i] ? "won!" : "not yet")}"));
             UI.TextCentered("Win every league once to unlock.", cx, y + 42, UI.SmallText, UI.Muted);
             UI.TextCentered(progress, cx, y + 58, UI.SmallText, UI.Muted);
@@ -41,7 +41,7 @@ public static class AutoRaceTrack
         for (int i = 0; i < count; i++)
         {
             Rectangle col = new(bar.X + 4 + i * (colW + gap), bar.Y + 4, colW, bar.Height - 8);
-            if (i > 0) Raylib.DrawLine((int)col.X - gap / 2, (int)col.Y, (int)col.X - gap / 2, (int)(col.Y + col.Height), new Color(220, 220, 220, 255));
+            if (i > 0) Raylib.DrawLine((int)col.X - gap / 2, (int)col.Y, (int)col.X - gap / 2, (int)(col.Y + col.Height), UI.Shade(35/255f));
             DrawSlot(s.AutoRaces[i], col);
         }
     }
@@ -54,7 +54,7 @@ public static class AutoRaceTrack
 
         if (horse == null)
         {
-            Raylib.DrawText(league.Name, x + 2, y + 2, UI.SmallText, Color.Black);
+            Raylib.DrawText(league.Name, x + 2, y + 2, UI.SmallText, UI.Ink);
             Raylib.DrawText("empty slot", x + 2, y + 22, UI.SmallText, UI.Muted);
             Raylib.DrawText("Enroll a horse in this", x + 2, y + 40, UI.SmallText, UI.Muted);
             Raylib.DrawText("league on the Race screen.", x + 2, y + 55, UI.SmallText, UI.Muted);
@@ -63,7 +63,7 @@ public static class AutoRaceTrack
 
         // --- header: horse name, league, net money
         string net = $"${auto.Earned}";
-        Raylib.DrawText(Fit(horse.Name, (int)col.Width - Raylib.MeasureText(net, UI.SmallText) - 8), x + 2, y + 1, UI.SmallText, Color.Black);
+        Raylib.DrawText(Fit(horse.Name, (int)col.Width - Raylib.MeasureText(net, UI.SmallText) - 8), x + 2, y + 1, UI.SmallText, UI.Ink);
         Raylib.DrawText(net, (int)(col.X + col.Width) - Raylib.MeasureText(net, UI.SmallText) - 2, y + 1, UI.SmallText, auto.Earned >= 0 ? UI.MoneyGreen : Toast.Bad);
 
         // --- track
@@ -77,11 +77,11 @@ public static class AutoRaceTrack
                 Raylib.DrawRectangle((int)x0, (int)ly, (int)(x1 - x0), (int)MathF.Ceiling(laneH), auto.Exhausted ? TiredLane : auto.Sprint ? SprintLane : MyLane);
             Raylib.DrawLine((int)x0, (int)(ly + laneH), (int)x1, (int)(ly + laneH), LaneLine);
         }
-        Raylib.DrawLine((int)x0, (int)top, (int)x0, (int)(top + trackH), Color.LightGray); // start
+        Raylib.DrawLine((int)x0, (int)top, (int)x0, (int)(top + trackH), UI.Shade(55/255f)); // start
         for (int row = 0; row * 4 < trackH; row++)                                          // finish (checkered)
             for (int c = 0; c < 2; c++)
                 if ((row + c) % 2 == 0)
-                    Raylib.DrawRectangle((int)x1 - 8 + c * 4, (int)top + row * 4, 4, 4, Color.Black);
+                    Raylib.DrawRectangle((int)x1 - 8 + c * 4, (int)top + row * 4, 4, 4, UI.Ink);
 
         // racers (during the break they wait at the finish)
         float runWidth = x1 - x0 - 26;
@@ -91,7 +91,7 @@ public static class AutoRaceTrack
             float progress = auto.State == AutoRace.Phase.Racing ? MathF.Min(1f, auto.Timer / auto.FinishTimes[lane]) : 1f;
             float hx = x0 + 2 + progress * runWidth;
             float ly = top + lane * laneH;
-            Color ink = mine ? (auto.Exhausted ? Toast.Bad : Art.HorseInk(auto.LaneTypes[lane])) : new Color(150, 150, 150, 255);
+            Color ink = mine ? (auto.Exhausted ? Toast.Bad : Art.HorseInk(auto.LaneTypes[lane])) : UI.Shade(105/255f);
             UI.PictureFit(Art.HorseTexture(auto.LaneTypes[lane]), new Rectangle(hx, ly, 18, laneH), ink);
         }
 
@@ -101,9 +101,9 @@ public static class AutoRaceTrack
             string news = Fit(auto.News, (int)col.Width - 16);
             int tw = Raylib.MeasureText(news, UI.SmallText) + 10;
             int tx = (int)(col.X + col.Width / 2 - tw / 2), ty = (int)(top + trackH / 2 - 9);
-            Raylib.DrawRectangle(tx, ty, tw, 18, new Color(255, 255, 255, 235));
-            Raylib.DrawRectangleLines(tx, ty, tw, 18, Color.Black);
-            Raylib.DrawText(news, tx + 5, ty + 3, UI.SmallText, auto.Exhausted ? Toast.Bad : Color.Black);
+            Raylib.DrawRectangle(tx, ty, tw, 18, UI.Fade(UI.Background, 235));
+            Raylib.DrawRectangleLines(tx, ty, tw, 18, UI.Ink);
+            Raylib.DrawText(news, tx + 5, ty + 3, UI.SmallText, auto.Exhausted ? Toast.Bad : UI.Ink);
         }
 
         // --- footer: status, Sprint toggle, Pull out

@@ -25,16 +25,16 @@ namespace HorseClicker
         // Makes ink pictures crisp when drawn much bigger than they are (see SharpInkShader below)
         public static Shader SharpInk;
 
-        // Ink colours for each horse type (GDD 2.1: "Subtle Visual Differences")
-        // Earth brown, Unicorn pink, Pegasus blue, Alicorn purple
-        public static readonly Color EarthInk = new(70, 45, 25, 255);
-        public static readonly Color UnicornInk = new(215, 70, 150, 255);
-        public static readonly Color PegasusInk = new(35, 85, 170, 255);
-        public static readonly Color AlicornInk = new(120, 50, 150, 255);
-        public static readonly Color AccentInk = new(120, 50, 150, 255); // purple for highlights in the UI (title, "personal best"...)
-        public static readonly Color EnemyInk = new(185, 30, 30, 255);
-        public static readonly Color HayInk = new(150, 110, 20, 255);
-        public static readonly Color FenceInk = new(110, 75, 40, 255);
+        // Ink colours for each horse type (GDD 2.1: "Subtle Visual Differences").
+        // Default theme: Earth brown, Unicorn pink, Pegasus blue, Alicorn purple. Other themes recolour them (Theme.cs).
+        public static Color EarthInk => Theme.Current.Earth;
+        public static Color UnicornInk => Theme.Current.Unicorn;
+        public static Color PegasusInk => Theme.Current.Pegasus;
+        public static Color AlicornInk => Theme.Current.Alicorn;
+        public static Color AccentInk => Theme.Current.Accent; // highlights in the UI (title, "personal best"...)
+        public static Color EnemyInk => Theme.Current.Enemy;
+        public static Color HayInk => Theme.Current.Hay;
+        public static Color FenceInk => Theme.Current.Fence;
 
         private const float InkBoost = 2f; // make faint ASCII lines darker
 

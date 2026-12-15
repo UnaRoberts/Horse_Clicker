@@ -32,13 +32,21 @@ namespace HorseClicker
         public const int SmallText = 12;
         private const int SmallLine = SmallText + 3; // line spacing for small print
 
-        public static readonly Color Paper = new(252, 250, 244, 255);
-        public static readonly Color Hover = new(235, 235, 235, 255);
-        public static readonly Color Disabled = new(225, 225, 225, 255);
-        public static readonly Color Ink = Color.Black;
-        public static readonly Color Muted = new(110, 110, 110, 255);
-        public static readonly Color MoneyGreen = new(20, 120, 40, 255);
-        public static readonly Color Selected = new(205, 205, 205, 255); // picked cards / ON toggles (light grey)
+        // Every colour comes from the current Theme (see Theme.cs), so these follow the player's pick.
+        public static Color Background => Theme.Current.Background; // screen, buttons, sidebar
+        public static Color Paper => Theme.Current.Paper;            // pop-ups, tooltips
+        public static Color Ink => Theme.Current.Ink;                // text and outlines
+        public static Color Hover => Shade(20 / 255f);
+        public static Color Disabled => Shade(30 / 255f);
+        public static Color Muted => Shade(145 / 255f);
+        public static Color MoneyGreen => Theme.Current.Good;
+        public static Color Selected => Shade(50 / 255f); // picked cards / ON toggles
+
+        /// <summary> Between the background (0) and the ink (1): the theme's version of a grey. </summary>
+        public static Color Shade(float t) => Theme.Current.Shade(t);
+
+        /// <summary> The same colour, see-through (0 = invisible, 255 = solid). </summary>
+        public static Color Fade(Color c, int alpha) => new(c.R, c.G, c.B, (byte)Math.Clamp(alpha, 0, 255));
 
         /// <summary> While true, UI.Button ignores clicks (used under pop-up windows). </summary>
         public static bool Blocked;
@@ -46,7 +54,7 @@ namespace HorseClicker
         public static bool Button(Rectangle r, string label, bool enabled = true, int fontSize = 20, string? subLabel = null, bool selected = false)
         {
             bool hover = Raylib.CheckCollisionPointRec(Input.MousePosition, r);
-            Color fill = !enabled ? Disabled : selected ? Selected : hover ? Hover : Color.White;
+            Color fill = !enabled ? Disabled : selected ? Selected : hover ? Hover : Background;
 
             Raylib.DrawRectangleRec(r, fill);
             Raylib.DrawRectangleLinesEx(r, 2, enabled ? Ink : Muted);
@@ -77,9 +85,9 @@ namespace HorseClicker
         public static void Bar(Rectangle r, float fraction, Color fill)
         {
             fraction = Math.Clamp(fraction, 0f, 1f);
-            Raylib.DrawRectangleRec(r, new Color(230, 230, 230, 255));
+            Raylib.DrawRectangleRec(r, Shade(25 / 255f));
             Raylib.DrawRectangleRec(new Rectangle(r.X, r.Y, r.Width * fraction, r.Height), fill);
-            Raylib.DrawRectangleLinesEx(r, 1, new Color(60, 60, 60, 255));
+            Raylib.DrawRectangleLinesEx(r, 1, Shade(195 / 255f));
         }
 
         public static void Tooltip(string[] lines, Vector2 at)
@@ -95,7 +103,7 @@ namespace HorseClicker
             Raylib.DrawRectangle(x, y, w, h, Paper);
             Raylib.DrawRectangleLines(x, y, w, h, Ink);
             for (int i = 0; i < lines.Length; i++)
-                Raylib.DrawText(lines[i], x + 8, y + 6 + i * SmallLine, size, i == 0 ? Ink : new Color(60, 60, 60, 255));
+                Raylib.DrawText(lines[i], x + 8, y + 6 + i * SmallLine, size, i == 0 ? Ink : Shade(195 / 255f));
         }
 
         // The mouse cursor is decided each frame, then applied once at the end
@@ -152,9 +160,9 @@ namespace HorseClicker
     /// <summary> Little messages that pop up at the top of the screen and fade away. </summary>
     public static class Toast
     {
-        public static readonly Color Good = new(20, 120, 40, 255);
-        public static readonly Color Bad = new(190, 30, 30, 255);
-        public static readonly Color Info = new(50, 50, 50, 255);
+        public static Color Good => Theme.Current.Good;
+        public static Color Bad => Theme.Current.Bad;
+        public static Color Info => UI.Shade(205 / 255f);
 
         private record Message(string Text, Color Color) { public float Life = 3f; }
         private static readonly List<Message> messages = new();
@@ -181,7 +189,7 @@ namespace HorseClicker
                 byte alpha = (byte)(255 * Math.Clamp(m.Life / 0.5f, 0f, 1f));
                 int w = Raylib.MeasureText(m.Text, 20) + 24;
                 int y = 8 + i * 34;
-                Raylib.DrawRectangle(centerX - w / 2, y, w, 30, new Color((byte)255, (byte)255, (byte)255, (byte)(alpha * 0.95f)));
+                Raylib.DrawRectangle(centerX - w / 2, y, w, 30, UI.Fade(UI.Background, (int)(alpha * 0.95f)));
                 Raylib.DrawRectangleLines(centerX - w / 2, y, w, 30, new Color(m.Color.R, m.Color.G, m.Color.B, alpha));
                 UI.TextCentered(m.Text, centerX, y + 6, 20, new Color(m.Color.R, m.Color.G, m.Color.B, alpha));
             }

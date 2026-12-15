@@ -25,6 +25,7 @@ namespace HorseClicker
         private float victoryDelay;                 // counts up after the winning battle
         private const float VictoryDelaySeconds = 2f; // let the "conquered" banner show first
         private bool paused;               // Esc: pause menu (the game stops ticking)
+        private bool showSettings;         // the Settings window, opened from the pause menu
         private bool showGraveyard;        // the graveyard window (from the pause menu or the sidebar's "Dead" row)
         private float graveScroll;
 
@@ -35,6 +36,7 @@ namespace HorseClicker
             Settings.Load();
             RunHistory.Load();
             Achievements.Load();
+            Theme.ApplySaved(); // needs Settings + Achievements (a locked theme falls back to Default)
             SaveSlots.MigrateOldSave(); // an old single save.txt becomes slot 1
             Settings.ApplyFullscreen();
 
@@ -59,6 +61,7 @@ namespace HorseClicker
             showVictory = false;
             victoryDelay = 0;
             paused = false;
+            showSettings = false;
             showGraveyard = false;
             autosaveTimer = AutosaveSeconds;
             onTitle = false;
@@ -115,6 +118,7 @@ namespace HorseClicker
         {
             scenes.CurrentScene.OnExit(); // e.g. a battle in progress counts as a retreat
             paused = false;
+            showSettings = false;
             showGraveyard = false;
             SaveButton.Save(GameState.Current);
             Toast.Clear();
@@ -132,6 +136,15 @@ namespace HorseClicker
             Toast.Update(deltaTime);
             FloatingText.Update(deltaTime);
 
+#if DEBUG
+            // Testing (Debug builds only): F8 = unlock every achievement, so every theme can be tried
+            if (Raylib.IsKeyPressed(KeyboardKey.F8))
+            {
+                Achievements.DebugUnlockAll();
+                Toast.Show("DEBUG: every achievement unlocked", Toast.Info);
+            }
+#endif
+
             if (onTitle)
             {
                 title.Update(deltaTime);
@@ -148,6 +161,7 @@ namespace HorseClicker
             {
                 if (Tutorial.IsShowing && !paused && !showGraveyard) Tutorial.Dismiss(state); // Esc = "Got it!"
                 else if (showGraveyard) showGraveyard = false;
+                else if (showSettings) showSettings = false; // back to the pause menu
                 else paused = !paused;
             }
             if (sidebar.GraveyardRequested)
@@ -204,6 +218,7 @@ namespace HorseClicker
             {
                 TitleScreen.Choice choice = title.Draw();
                 Toast.Draw(Game.ScreenWidth / 2);
+                Tutorial.DrawPointers(); // first-achievement tour: Achievements -> pick a theme
                 if (Settings.ShowFps) Raylib.DrawFPS(Game.ScreenWidth - 90, 8);
                 UI.ApplyCursor();
                 HandleTitleChoice(choice);
@@ -212,6 +227,7 @@ namespace HorseClicker
 
             scenes.Draw(); // draw the current scene
             sidebar.Draw();
+            Tutorial.PointToMenu(GameState.Current);
             FloatingText.Draw();
             Toast.Draw(scenes.CurrentScene.ToastCenterX);
             if (!UI.Blocked) Tutorial.DrawPointers(); // on top of the toasts so they're never hidden
@@ -220,6 +236,7 @@ namespace HorseClicker
             else if (GameState.Current.AutoRaceNeedingDecision is AutoRace tired && !paused && !showGraveyard) DrawExhausted(tired);
             else if (Tutorial.IsShowing && !paused && !showGraveyard) Tutorial.Draw(GameState.Current);
             if (showGraveyard) DrawGraveyard();
+            else if (paused && showSettings) DrawSettingsWindow();
             else if (paused) DrawPause();
             if (Settings.ShowFps) Raylib.DrawFPS(Game.ScreenWidth - 90, Game.ScreenHeight - 24);
             UI.ApplyCursor();
@@ -252,12 +269,12 @@ namespace HorseClicker
             Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
             Rectangle box = new(cx - 300, h / 2 - 170, 600, 340);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 22;
             UI.TextCentered($"{horse.Name} is EXHAUSTED!", cx, y, 40, Toast.Bad); y += 54;
-            UI.TextCentered($"It finished {AutoRace.Ordinal(auto.LastPlace)} in the {Balance.Leagues[auto.League].Name},", cx, y, 20, Color.Black); y += 24;
-            UI.TextCentered("but no stablehand could bring its snack.", cx, y, 20, Color.Black); y += 30;
+            UI.TextCentered($"It finished {AutoRace.Ordinal(auto.LastPlace)} in the {Balance.Leagues[auto.League].Name},", cx, y, 20, UI.Ink); y += 24;
+            UI.TextCentered("but no stablehand could bring its snack.", cx, y, 20, UI.Ink); y += 30;
             string why = s.Stablehands.Count == 0
                 ? "You don't have any stablehands. Hire one in the Hands tab."
                 : $"It needs {auto.SnackCost} hay and you only have {(int)s.Hay}.";
@@ -278,12 +295,12 @@ namespace HorseClicker
             UI.Blocked = false; // this pop-up's own buttons must work
             int w = Game.ScreenWidth, h = Game.ScreenHeight, cx = w / 2;
             Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
-            Rectangle box = new(cx - 170, h / 2 - 190, 340, 380);
+            Rectangle box = new(cx - 170, h / 2 - 220, 340, 440);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 20;
-            UI.TextCentered("Paused", cx, y, 40, Color.Black); y += 48;
+            UI.TextCentered("Paused", cx, y, 40, UI.Ink); y += 48;
             UI.TextCentered("Esc: resume    Ctrl+S: save", cx, y, UI.SmallText, UI.Muted); y += 26;
 
             int bw = 260, bh = 50, bx = cx - bw / 2;
@@ -293,7 +310,27 @@ namespace HorseClicker
             y += bh + 10;
             if (UI.Button(new Rectangle(bx, y, bw, bh), "Graveyard", true, 30, $"{GameState.Current.Graveyard.Count} fallen")) OpenGraveyard();
             y += bh + 10;
+            if (UI.Button(new Rectangle(bx, y, bw, bh), "Settings", true, 30)) showSettings = true;
+            y += bh + 10;
             if (UI.Button(new Rectangle(bx, y, bw, bh), "Main Menu", true, 30, "saves first")) ReturnToTitle();
+        }
+
+        /// <summary> Pause menu > Settings: the same settings as the title screen, without leaving your game. </summary>
+        private void DrawSettingsWindow()
+        {
+            UI.Blocked = false; // this window's own buttons must work
+            int w = Game.ScreenWidth, h = Game.ScreenHeight, cx = w / 2;
+            Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
+            int rowsW = 440;
+            Rectangle box = new(cx - rowsW / 2 - 24, h / 2 - 220, rowsW + 48, 440);
+            Raylib.DrawRectangleRec(box, UI.Paper);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
+
+            int y = (int)box.Y + 16;
+            UI.TextCentered("Settings", cx, y, 40, UI.Ink); y += 50;
+            SettingsPanel.Draw(cx - rowsW / 2, y, rowsW);
+            y += SettingsPanel.Height + 4;
+            if (UI.Button(new Rectangle(cx - 80, y, 160, 40), "Back", true, 20)) showSettings = false;
         }
 
         // ------------------------------------------------------------------ graveyard
@@ -312,10 +349,10 @@ namespace HorseClicker
             Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 150));
             Rectangle box = new(cx - 400, 40, 800, h - 80);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int y = (int)box.Y + 16;
-            UI.TextCentered("The Graveyard", cx, y, 40, Color.Black); y += 46;
+            UI.TextCentered("The Graveyard", cx, y, 40, UI.Ink); y += 46;
             string sub = s.Graveyard.Count == 0 ? "Nobody has died on this ranch. Yet."
                 : $"{s.Graveyard.Count} horse{(s.Graveyard.Count == 1 ? "" : "s")} lost on {s.RanchName}. So sad.";
             UI.TextCentered(sub, cx, y, 20, UI.Muted); y += 34;
@@ -355,13 +392,13 @@ namespace HorseClicker
 
             Rectangle box = new(w / 2 - 280, h / 2 - 240, 560, 480);
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
 
             int cx = w / 2;
             int y = (int)box.Y + 24;
             UI.TextCentered("YOU WON THE GAME!", cx, y, 40, UI.MoneyGreen); y += 50;
-            UI.TextCentered($"You conquered {Balance.Territories[^1].Name}!", cx, y, 20, Color.Black); y += 28;
-            UI.TextCentered("Every ranch in the land bows to your ponies.", cx, y, 20, Color.DarkGray); y += 32;
+            UI.TextCentered($"You conquered {Balance.Territories[^1].Name}!", cx, y, 20, UI.Ink); y += 28;
+            UI.TextCentered("Every ranch in the land bows to your ponies.", cx, y, 20, UI.Shade(175/255f)); y += 32;
 
             UI.PictureFit(Art.Unicorn, new Rectangle(cx - 60, y, 120, 80), Art.UnicornInk); y += 88;
 
@@ -381,7 +418,7 @@ namespace HorseClicker
             };
             foreach (string line in stats)
             {
-                UI.TextCentered(line, cx, y, 20, Color.Black);
+                UI.TextCentered(line, cx, y, 20, UI.Ink);
                 y += 24;
             }
 

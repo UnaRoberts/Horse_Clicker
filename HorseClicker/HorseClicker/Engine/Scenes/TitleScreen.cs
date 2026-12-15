@@ -65,15 +65,15 @@ namespace HorseClicker
         /// <summary> Draws the screen and returns what the player picked this frame. </summary>
         public Choice Draw()
         {
-            Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, Color.White);
+            Raylib.DrawRectangle(0, 0, Game.ScreenWidth, Game.ScreenHeight, UI.Background);
             DrawFeaturedHorse();
 
             // Title on the left
             int left = 70;
             float wobble = MathF.Sin(time * 2f) * 3f;
-            Raylib.DrawText(Title, left, (int)(70 + wobble), 60, Color.Black);
+            Raylib.DrawText(Title, left, (int)(70 + wobble), 60, UI.Ink);
             Raylib.DrawText(Subtitle, left + 4, 142, 30, Art.AccentInk);
-            Raylib.DrawLine(left, 186, left + 470, 186, Color.Black);
+            Raylib.DrawLine(left, 186, left + 470, 186, UI.Ink);
 
             return panel switch
             {
@@ -111,8 +111,14 @@ namespace HorseClicker
                 panel = Panel.Stats;
             y += h + gap;
 
-            if (UI.Button(new Rectangle(left, y, w, h), "Achievements", true, 30, $"{Achievements.UnlockedCount}/{Achievements.All.Length} unlocked"))
+            showDefaultHint = false;
+            Rectangle achButton = new(left, y, w, h);
+            if (Tutorial.AchievementTourActive) Tutorial.Point(achButton, "Check out your achievement!");
+            if (UI.Button(achButton, "Achievements", true, 30, $"{Achievements.UnlockedCount}/{Achievements.All.Length} unlocked  -  themes"))
+            {
                 panel = Panel.Achievements;
+                achScroll = 0;
+            }
             y += h + gap;
 
             if (UI.Button(new Rectangle(left, y, w, h), "Settings", true, 30))
@@ -134,7 +140,7 @@ namespace HorseClicker
         private Choice DrawStats(int left)
         {
             int y = 206;
-            Raylib.DrawText("Your Stats", left, y, 30, Color.Black);
+            Raylib.DrawText("Your Stats", left, y, 30, UI.Ink);
             y += 42;
 
             if (mostRecent != null)
@@ -142,9 +148,9 @@ namespace HorseClicker
                 GameState s = mostRecent;
                 int number = s.RunNumber > 0 ? s.RunNumber : Math.Max(1, RunHistory.RunsStarted);
                 Raylib.DrawText($"Last played: {s.RanchName}  ({RunHistory.Label(number)})", left, y, 20, UI.Muted); y += 24;
-                Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}  -  Territories {s.TerritoriesConquered}/{Balance.Territories.Length}", left + 16, y, 20, Color.Black); y += 24;
-                Raylib.DrawText($"Earned ${s.TotalEarned}  -  Lost {s.HorsesLost}  -  Killed {s.EnemiesKilled}", left + 16, y, 20, Color.Black); y += 24;
-                Raylib.DrawText($"Races won {s.RacesWon}/{s.RacesRun}  -  Battles won {s.BattlesWon}", left + 16, y, 20, Color.Black); y += 32;
+                Raylib.DrawText($"Time {UI.Time(s.RunSeconds)}  -  Territories {s.TerritoriesConquered}/{Balance.Territories.Length}", left + 16, y, 20, UI.Ink); y += 24;
+                Raylib.DrawText($"Earned ${s.TotalEarned}  -  Lost {s.HorsesLost}  -  Killed {s.EnemiesKilled}", left + 16, y, 20, UI.Ink); y += 24;
+                Raylib.DrawText($"Races won {s.RacesWon}/{s.RacesRun}  -  Battles won {s.BattlesWon}", left + 16, y, 20, UI.Ink); y += 32;
             }
 
             Raylib.DrawText("Best runs (New Game to winning)", left, y, 20, UI.Muted); y += 28;
@@ -153,7 +159,7 @@ namespace HorseClicker
             List<Run> best = RunHistory.Best(5).ToList();
             if (best.Count == 0)
             {
-                Raylib.DrawText("No wins yet!", left + 16, y, 20, Color.Black); y += 24;
+                Raylib.DrawText("No wins yet!", left + 16, y, 20, UI.Ink); y += 24;
                 Raylib.DrawText("Win at The Glue Factory to set a time.", left + 16, y, 20, UI.Muted); y += 30;
             }
 
@@ -164,8 +170,8 @@ namespace HorseClicker
                 bool hover = Input.IsOver(row);
                 if (hover) Raylib.DrawRectangleRec(row, UI.Hover);
 
-                Raylib.DrawText($"#{i + 1}", left + 6, y, 20, Color.Black);
-                Raylib.DrawText(UI.Time(run.Seconds), left + 50, y, 20, i == 0 ? UI.MoneyGreen : Color.Black);
+                Raylib.DrawText($"#{i + 1}", left + 6, y, 20, UI.Ink);
+                Raylib.DrawText(UI.Time(run.Seconds), left + 50, y, 20, i == 0 ? UI.MoneyGreen : UI.Ink);
                 int survivors = run.Horses.Count(h => h.Survived);
                 string runName = run.RanchName.Length > 0 ? run.RanchName + "   " : run.Number > 0 ? RunHistory.Label(run.Number) + "   " : "";
                 string info = $"{runName}{run.Date:MMM d, yyyy}   {run.Horses.Count} horses, {survivors} came home";
@@ -176,7 +182,7 @@ namespace HorseClicker
                 foreach (RunHorse h in run.Horses.Take(18))
                 {
                     Texture2D tex = Art.HorseTexture(h.Type);
-                    UI.PictureFit(tex, new Rectangle(ix, y + 18, 20, 18), h.Survived ? Art.HorseInk(h.Type) : new Color(190, 190, 190, 255), flip: true);
+                    UI.PictureFit(tex, new Rectangle(ix, y + 18, 20, 18), h.Survived ? Art.HorseInk(h.Type) : UI.Shade(65/255f), flip: true);
                     ix += 21;
                 }
 
@@ -195,122 +201,157 @@ namespace HorseClicker
         }
 
         /// <summary>
-        /// Every achievement: unlocked ones show the date, locked ones show how close
-        /// your last-played ranch is (progress bar) when they have a number to reach.
+        /// Every achievement: unlocked ones show the date and the colour theme they earned (with a Use button),
+        /// locked ones show how close your last-played ranch is. Their themes stay a secret until unlocked.
+        /// The list scrolls with the mouse wheel.
         /// </summary>
         private Choice DrawAchievements(int left)
         {
-            int y = 206;
-            Raylib.DrawText("Achievements", left, y, 30, Color.Black);
+            int y = 198;
+            int w = 500;
+            Raylib.DrawText("Achievements", left, y, 30, UI.Ink);
             string count = $"{Achievements.UnlockedCount}/{Achievements.All.Length} unlocked";
-            Raylib.DrawText(count, left + 470 - Raylib.MeasureText(count, 20), y + 8, 20, UI.MoneyGreen);
-            y += 44;
+            Raylib.DrawText(count, left + w - Raylib.MeasureText(count, 20), y + 8, 20, UI.MoneyGreen);
+            y += 38;
 
-            int w = 470, h = 74;
+            // Current theme + a way back to Default
+            Raylib.DrawText("Theme:", left, y + 9, 20, UI.Muted);
+            int tx = left + Raylib.MeasureText("Theme:", 20) + 8;
+            Raylib.DrawText(Theme.Current.Name, tx, y + 9, 20, UI.Ink);
+            tx += Raylib.MeasureText(Theme.Current.Name, 20) + 10;
+            SettingsPanel.Swatches(Theme.Current, tx, y + 12, 12);
+            bool isDefault = Theme.Current == Theme.Default;
+            Rectangle useDefault = new(left + w - 150, y, 150, 36);
+            if (UI.Button(useDefault, isDefault ? "Using Default" : "Use Default", !isDefault, 20))
+                Theme.Use(Theme.Default);
+            // Tutorial: right after picking a theme, show that Default is always one click away
+            if (showDefaultHint && !isDefault) Tutorial.Point(useDefault, "Change back to Default anytime");
+            pointedAtTheme = false;
+            y += 46;
+
+            const int h = 74, gap = 8;
+            Rectangle list = new(left, y, w + 4, Game.ScreenHeight - 60 - y);
+            int contentH = Achievements.All.Length * (h + gap) - gap;
+            if (Input.IsOver(list)) achScroll -= Input.Wheel * 40;
+            achScroll = Math.Clamp(achScroll, 0, MathF.Max(0, contentH - list.Height));
+
+            UI.BeginClip(list);
+            int ry = (int)(y - achScroll);
             foreach (Achievement a in Achievements.All)
             {
-                bool done = Achievements.IsUnlocked(a);
-                Rectangle card = new(left, y, w, h);
-                Raylib.DrawRectangleRec(card, done ? Color.White : new Color(246, 246, 246, 255));
-                Raylib.DrawRectangleLinesEx(card, 2, done ? Color.Black : new Color(190, 190, 190, 255));
+                if (ry + h >= list.Y && ry <= list.Y + list.Height)
+                    DrawAchievementRow(a, left, ry, w, h, list);
+                ry += h + gap;
+            }
+            UI.EndClip();
 
-                // a little trophy: filled when unlocked, outline when not
-                int tx = left + 14, ty = y + 14;
-                Color cup = done ? Art.HayInk : new Color(190, 190, 190, 255);
-                if (done) Raylib.DrawRectangle(tx, ty, 28, 22, cup);
-                else Raylib.DrawRectangleLines(tx, ty, 28, 22, cup);
-                Raylib.DrawRectangle(tx + 11, ty + 22, 6, 8, cup);
-                Raylib.DrawRectangle(tx + 4, ty + 30, 20, 5, cup);
+            // a little scroll bar when the list doesn't fit
+            if (contentH > list.Height)
+            {
+                float frac = list.Height / contentH;
+                float barH = list.Height * frac;
+                float barY = list.Y + (list.Height - barH) * (achScroll / (contentH - list.Height));
+                Raylib.DrawRectangle((int)(list.X + list.Width + 4), (int)barY, 4, (int)barH, UI.Muted);
+            }
 
-                Raylib.DrawText(a.Name, left + 58, y + 8, 20, done ? Color.Black : UI.Muted);
-                Raylib.DrawText(a.Description, left + 58, y + 32, UI.SmallText, UI.Muted);
+            if (UI.Button(new Rectangle(left, Game.ScreenHeight - 52, 160, 40), "Back", true, 20))
+                panel = Panel.Main;
+            return Choice.None;
+        }
 
-                if (done)
+        private float achScroll;
+        private bool showDefaultHint;  // tutorial: just picked a theme, point at "Use Default"
+        private bool pointedAtTheme;   // tutorial: only one "Pick a theme!" pointer per frame
+
+        private void DrawAchievementRow(Achievement a, int left, int y, int w, int h, Rectangle list)
+        {
+            bool done = Achievements.IsUnlocked(a);
+            Rectangle card = new(left, y, w, h);
+            Raylib.DrawRectangleRec(card, done ? UI.Background : UI.Shade(9 / 255f));
+            Raylib.DrawRectangleLinesEx(card, 2, done ? UI.Ink : UI.Shade(65 / 255f));
+
+            // a little trophy: filled when unlocked, outline when not
+            int tx = left + 14, ty = y + 14;
+            Color cup = done ? Art.HayInk : UI.Shade(65 / 255f);
+            if (done) Raylib.DrawRectangle(tx, ty, 28, 22, cup);
+            else Raylib.DrawRectangleLines(tx, ty, 28, 22, cup);
+            Raylib.DrawRectangle(tx + 11, ty + 22, 6, 8, cup);
+            Raylib.DrawRectangle(tx + 4, ty + 30, 20, 5, cup);
+
+            Raylib.DrawText(a.Name, left + 58, y + 8, 20, done ? UI.Ink : UI.Muted);
+            Raylib.DrawText(a.Description, left + 58, y + 32, UI.SmallText, UI.Muted);
+
+            Theme? theme = Theme.ForAchievement(a);
+            if (done)
+            {
+                string when = $"Unlocked {Achievements.UnlockedOn(a):MMM d, yyyy}";
+                Raylib.DrawText(when, left + 58, y + 52, UI.SmallText, UI.MoneyGreen);
+                if (theme != null)
                 {
-                    string when = $"Unlocked {Achievements.UnlockedOn(a):MMM d, yyyy}";
-                    Raylib.DrawText(when, left + 58, y + 50, UI.SmallText, UI.MoneyGreen);
+                    // the theme it earned: name, colours and a Use button
+                    int wx = left + 58 + Raylib.MeasureText(when, UI.SmallText) + 14;
+                    Raylib.DrawText($"Theme: {theme.Name}", wx, y + 52, UI.SmallText, UI.Ink);
+                    SettingsPanel.Swatches(theme, wx + Raylib.MeasureText($"Theme: {theme.Name}", UI.SmallText) + 8, y + 53, 9);
+
+                    bool inUse = Theme.Current == theme;
+                    Rectangle use = new(left + w - 104, y + 8, 94, 30);
+                    bool visible = use.Y >= list.Y && use.Y + use.Height <= list.Y + list.Height; // no clicks on the cut-off part
+                    if (Tutorial.AchievementTourActive && !inUse && visible && !pointedAtTheme)
+                    {
+                        Tutorial.Point(use, "Pick a theme!");
+                        pointedAtTheme = true;
+                    }
+                    if (UI.Button(use, inUse ? "In use" : "Use theme", !inUse, UI.SmallText + 2, selected: inUse) && visible)
+                    {
+                        Theme.Use(theme);
+                        if (Tutorial.AchievementTourActive) showDefaultHint = true;
+                        Tutorial.AchievementThemePicked();
+                    }
                 }
-                else if (a.Progress != null && mostRecent != null)
+            }
+            else
+            {
+                if (a.Progress != null && mostRecent != null)
                 {
                     (double now, double goal) = a.Progress(mostRecent);
-                    UI.Bar(new Rectangle(left + 58, y + 52, 220, 8), (float)Math.Clamp(now / goal, 0, 1), Art.HayInk);
-                    Raylib.DrawText($"{Math.Min(now, goal):#,0} / {goal:#,0}", left + 286, y + 50, UI.SmallText, UI.Muted);
+                    UI.Bar(new Rectangle(left + 58, y + 54, 200, 8), (float)Math.Clamp(now / goal, 0, 1), Art.HayInk);
+                    Raylib.DrawText($"{Math.Min(now, goal):#,0} / {goal:#,0}", left + 266, y + 52, UI.SmallText, UI.Muted);
                 }
                 else
                 {
-                    Raylib.DrawText("Locked", left + 58, y + 50, UI.SmallText, UI.Muted);
+                    Raylib.DrawText("Locked", left + 58, y + 52, UI.SmallText, UI.Muted);
                 }
-                y += h + 8;
+                if (theme != null)
+                {
+                    const string secret = "Unlocks a secret theme";
+                    Raylib.DrawText(secret, left + w - Raylib.MeasureText(secret, UI.SmallText) - 10, y + 10, UI.SmallText, UI.Muted);
+                }
             }
+        }
 
-            y += 4;
+        private Choice DrawSettings(int left)
+        {
+            int w = 440;
+            int y = 200;
+            Raylib.DrawText("Settings", left, y, 30, UI.Ink);
+            y += 40;
+            SettingsPanel.Draw(left, y, w);
+            y += SettingsPanel.Height + 2;
             if (UI.Button(new Rectangle(left, y, 160, 40), "Back", true, 20))
                 panel = Panel.Main;
             return Choice.None;
         }
 
-        private Choice DrawSettings(int left)
-        {
-            int w = 420;
-            int y = 214;
-            Raylib.DrawText("Settings", left, y, 30, Color.Black);
-            y += 46;
-
-            if (Toggle(left, ref y, w, "Fullscreen", Settings.Fullscreen, "fills your whole screen"))
-            {
-                Settings.Fullscreen = !Settings.Fullscreen;
-                Settings.ApplyFullscreen();
-                Settings.Save();
-            }
-            if (Toggle(left, ref y, w, "Autosave", Settings.Autosave, "saves every 20 seconds while you play"))
-            {
-                Settings.Autosave = !Settings.Autosave;
-                Settings.Save();
-            }
-            if (Toggle(left, ref y, w, "Confirm before selling", Settings.ConfirmSell, "click Sell twice to sell a horse"))
-            {
-                Settings.ConfirmSell = !Settings.ConfirmSell;
-                Settings.Save();
-            }
-            if (Toggle(left, ref y, w, "Show FPS", Settings.ShowFps, "frames per second, top right"))
-            {
-                Settings.ShowFps = !Settings.ShowFps;
-                Settings.Save();
-            }
-            if (Toggle(left, ref y, w, "Tutorials", Settings.Tutorials, "pop-ups that walk you through a new game"))
-            {
-                Settings.Tutorials = !Settings.Tutorials;
-                Settings.Save();
-            }
-
-            y += 10;
-            if (UI.Button(new Rectangle(left, y, 160, 44), "Back", true, 20))
-                panel = Panel.Main;
-            return Choice.None;
-        }
-
-        private static bool Toggle(int x, ref int y, int w, string label, bool on, string hint)
-        {
-            Rectangle r = new(x, y, w, 50);
-            bool clicked = UI.Button(r, "", true, selected: on);
-            Raylib.DrawText(label, x + 14, y + 8, 20, Color.Black);
-            Raylib.DrawText(hint, x + 14, y + 32, UI.SmallText, UI.Muted);
-            string state = on ? "ON" : "OFF";
-            Raylib.DrawText(state, x + w - Raylib.MeasureText(state, 20) - 14, y + 15, 20, on ? UI.MoneyGreen : UI.Muted);
-            y += 58;
-            return clicked;
-        }
-
         private Choice DrawCredits(int left)
         {
             int y = 206;
-            Raylib.DrawText("Credits", left, y, 30, Color.Black);
+            Raylib.DrawText("Credits", left, y, 30, UI.Ink);
             y += 42;
 
             Raylib.DrawText("Made by", left, y, 20, UI.Muted); y += 26;
             foreach (string name in new[] { "Grace Siegwald", "Una Roberts", "Logan Silvers" })
             {
-                Raylib.DrawText(name, left + 16, y, 30, Color.Black);
+                Raylib.DrawText(name, left + 16, y, 30, UI.Ink);
                 y += 34;
             }
 
@@ -342,7 +383,7 @@ namespace HorseClicker
         private Choice DrawSlotList(int left, bool forNew)
         {
             int y = 198;
-            Raylib.DrawText(forNew ? "New Game: pick a slot" : "Load Game", left, y, 30, Color.Black);
+            Raylib.DrawText(forNew ? "New Game: pick a slot" : "Load Game", left, y, 30, UI.Ink);
             y += 40;
 
             int w = 470, h = 52, gap = 6;
@@ -354,7 +395,7 @@ namespace HorseClicker
 
                 if (s != null)
                 {
-                    Raylib.DrawText($"{slot}. {s.RanchName}", left + 12, y + 7, 20, Color.Black);
+                    Raylib.DrawText($"{slot}. {s.RanchName}", left + 12, y + 7, 20, UI.Ink);
                     Raylib.DrawText(SlotSummary(s), left + 12, y + 32, UI.SmallText, s.HasWon ? UI.MoneyGreen : UI.Muted);
 
                     // Checked after the slot itself, so clicking Delete doesn't also load the ranch
@@ -396,13 +437,13 @@ namespace HorseClicker
         {
             GameState? s = slots[pendingSlot - 1];
             int y = 214;
-            Raylib.DrawText($"Start over in slot {pendingSlot}?", left, y, 30, Color.Black);
+            Raylib.DrawText($"Start over in slot {pendingSlot}?", left, y, 30, UI.Ink);
             y += 44;
             Raylib.DrawText("This ranch will be erased:", left, y, 20, Toast.Bad);
             y += 28;
             if (s != null)
             {
-                Raylib.DrawText(s.RanchName, left, y, 20, Color.Black);
+                Raylib.DrawText(s.RanchName, left, y, 20, UI.Ink);
                 y += 24;
                 Raylib.DrawText(SlotSummary(s), left, y, UI.SmallText, UI.Muted);
                 y += 34;
@@ -419,11 +460,11 @@ namespace HorseClicker
         {
             GameState? s = slots[pendingSlot - 1];
             int y = 214;
-            Raylib.DrawText("Delete this ranch?", left, y, 30, Color.Black);
+            Raylib.DrawText("Delete this ranch?", left, y, 30, UI.Ink);
             y += 44;
             if (s != null)
             {
-                Raylib.DrawText($"{pendingSlot}. {s.RanchName}", left, y, 20, Color.Black);
+                Raylib.DrawText($"{pendingSlot}. {s.RanchName}", left, y, 20, UI.Ink);
                 y += 24;
                 Raylib.DrawText(SlotSummary(s), left, y, UI.SmallText, UI.Muted);
                 y += 24;
@@ -457,7 +498,7 @@ namespace HorseClicker
         private Choice DrawNameRanch(int left)
         {
             int y = 206;
-            Raylib.DrawText("Name your ranch", left, y, 30, Color.Black);
+            Raylib.DrawText("Name your ranch", left, y, 30, UI.Ink);
             y += 40;
             Raylib.DrawText($"Save slot {pendingSlot}", left, y, 20, UI.Muted);
             y += 32;
@@ -471,15 +512,15 @@ namespace HorseClicker
                 nameInput = nameInput[..^1];
 
             Rectangle box = new(left, y, 470, 54);
-            Raylib.DrawRectangleRec(box, Color.White);
-            Raylib.DrawRectangleLinesEx(box, 2, Color.Black);
+            Raylib.DrawRectangleRec(box, UI.Background);
+            Raylib.DrawRectangleLinesEx(box, 2, UI.Ink);
             string shown = nameInput.Length > 0 ? nameInput : SaveSlots.DefaultName(pendingSlot);
             int size = Raylib.MeasureText(shown, 30) > box.Width - 34 ? 20 : 30; // long names shrink to fit
-            Raylib.DrawText(shown, left + 14, y + (54 - size) / 2, size, nameInput.Length > 0 ? Color.Black : new Color(190, 190, 190, 255));
+            Raylib.DrawText(shown, left + 14, y + (54 - size) / 2, size, nameInput.Length > 0 ? UI.Ink : UI.Shade(65/255f));
             if (time % 1f < 0.5f) // blinking cursor
             {
                 int cursorX = left + 14 + (nameInput.Length > 0 ? Raylib.MeasureText(nameInput, size) + 3 : 0);
-                Raylib.DrawRectangle(cursorX, y + (54 - size) / 2 - 2, 2, size + 4, Color.Black);
+                Raylib.DrawRectangle(cursorX, y + (54 - size) / 2 - 2, 2, size + 4, UI.Ink);
             }
             y += 62;
             Raylib.DrawText($"Up to {SaveSlots.MaxNameLength} letters. Leave it blank for \"{SaveSlots.DefaultName(pendingSlot)}\".", left, y, UI.SmallText, UI.Muted);
@@ -517,7 +558,7 @@ namespace HorseClicker
             if (featured != null)
             {
                 int right = Game.ScreenWidth - 24;
-                Raylib.DrawText(featured.Name, right - Raylib.MeasureText(featured.Name, 30), 24, 30, Color.Black);
+                Raylib.DrawText(featured.Name, right - Raylib.MeasureText(featured.Name, 30), 24, 30, UI.Ink);
                 string info = $"{featured.Description} - fitness {featured.Fitness}";
                 Raylib.DrawText(info, right - Raylib.MeasureText(info, 20), 60, 20, UI.Muted);
             }

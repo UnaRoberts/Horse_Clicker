@@ -28,6 +28,9 @@ namespace HorseClicker
         public const string Raced = "raced";           // done: started a race
         public const string Battle = "battle";         // pop-up: first time on the Battle tab
         public const string Fought = "fought";         // done: started a battle
+        public const string AchievementPopup = "achievement"; // pop-up: your first achievement -> Menu -> Achievements -> pick a theme
+                                                         // (this one is once per player, not per ranch: Settings.AchievementTour)
+        private static string earnedName = "";
 
         /// <summary> The pop-up showing right now (null = none). It blocks the game like the other pop-ups. </summary>
         public static string? Showing { get; private set; }
@@ -60,7 +63,17 @@ namespace HorseClicker
         /// <summary> Called by the Game every frame (while nothing else is blocking) to open the next pop-up that's due. </summary>
         public static void Check(GameState s, SceneId scene)
         {
-            if (IsShowing || s.TutorialsOff) return;
+            if (IsShowing) return;
+            Achievement? just = Achievements.JustUnlocked;
+            Achievements.JustUnlocked = null;
+            if (s.TutorialsOff) return;
+
+            if (just != null && Settings.AchievementTour == 0)
+            {
+                earnedName = just.Name;
+                Open(AchievementPopup);
+                return;
+            }
 
             switch (scene)
             {
@@ -82,7 +95,12 @@ namespace HorseClicker
 
         private static void Close(GameState s, bool skipAll)
         {
-            if (Showing != null) s.TutorialFlags.Add(Showing);
+            if (Showing == AchievementPopup)
+            {
+                Settings.AchievementTour = skipAll ? 2 : 1;
+                Settings.Save();
+            }
+            else if (Showing != null) s.TutorialFlags.Add(Showing);
             if (skipAll)
             {
                 s.TutorialsOff = true;
@@ -97,11 +115,11 @@ namespace HorseClicker
         // ------------------------------------------------------------------ the pop-up
         private record Line(string Text, int Size, Color Color);
 
-        private static Line Big(string t) => new(t, 20, Color.Black);
+        private static Line Big(string t) => new(t, 20, UI.Ink);
         private static Line Small(string t) => new(t, UI.SmallText, UI.Muted);
         private static Line Warn(string t) => new(t, 20, Toast.Bad);
-        private static Line Goal(string t) => new(t, 30, Color.Black);
-        private static Line Gap => new("", 8, Color.Black);
+        private static Line Goal(string t) => new(t, 30, UI.Ink);
+        private static Line Gap => new("", 8, UI.Ink);
 
         // Kept SHORT on purpose (playtest: long pop-ups don't get read). The arrows after the pop-up do the teaching.
         private static (string Title, Line[] Lines) Content(GameState s, string step)
@@ -139,6 +157,15 @@ namespace HorseClicker
                         Small("Follow the arrows!"),
                     });
 
+                case AchievementPopup:
+                    return ("You earned an achievement!", new[]
+                    {
+                        Goal(earnedName),
+                        Gap,
+                        Big("Achievements unlock new color themes."),
+                        Big("Click Menu, then Achievements, to pick one!"),
+                    });
+
                 case Battle:
                 {
                     int count = Balance.Territories.Length;
@@ -170,11 +197,11 @@ namespace HorseClicker
 
             Raylib.DrawRectangle(0, 0, w, h, new Color(0, 0, 0, 140));
             Raylib.DrawRectangleRec(box, UI.Paper);
-            Raylib.DrawRectangleLinesEx(box, 3, Color.Black);
-            Raylib.DrawText("TUTORIAL", (int)box.X + 12, (int)box.Y + 8, UI.SmallText, Color.Black);
+            Raylib.DrawRectangleLinesEx(box, 3, UI.Ink);
+            Raylib.DrawText("TUTORIAL", (int)box.X + 12, (int)box.Y + 8, UI.SmallText, UI.Ink);
 
             int y = (int)box.Y + 20;
-            UI.TextCentered(title, cx, y, 30, Color.Black);
+            UI.TextCentered(title, cx, y, 30, UI.Ink);
             y += 46;
             int left = (int)box.X + 30;
             foreach (Line l in lines)
@@ -206,13 +233,32 @@ namespace HorseClicker
 
         public static void BeginFrame() => pointers.Clear();
 
+        // ------------------------------------------------------------------ first achievement: Menu -> Achievements -> theme
+        /// <summary> True while the player should be shown the way to the theme picker. </summary>
+        public static bool AchievementTourActive => Settings.AchievementTour == 1;
+
+        /// <summary> In game: point at the Menu button (the Achievements screen is on the title screen). </summary>
+        public static void PointToMenu(GameState s)
+        {
+            if (AchievementTourActive && !s.TutorialsOff && !IsShowing)
+                Point(Sidebar.MenuRect, "Menu -> Achievements to pick your theme");
+        }
+
+        /// <summary> The player picked an achievement's theme: the tour is done. </summary>
+        public static void AchievementThemePicked()
+        {
+            if (!AchievementTourActive) return;
+            Settings.AchievementTour = 2;
+            Settings.Save();
+        }
+
         /// <summary> Draws this frame's pointers on top of the game (under any pop-up). </summary>
         public static void DrawPointers()
         {
             if (IsShowing) return;
             float t = (float)Raylib.GetTime();
             float pulse = (MathF.Sin(t * 6f) + 1f) / 2f; // 0..1
-            Color ink = Color.Black;
+            Color ink = UI.Ink;
 
             foreach (Pointer p in pointers)
             {
@@ -230,7 +276,7 @@ namespace HorseClicker
                     float len = d.Length();
                     for (float k = 0; k < len; k += 14)
                         Raylib.DrawCircleV(from + d * (k / len), 2.5f, ink);
-                    Raylib.DrawCircleV(from + d * (t * 0.8f % 1f), 6, Color.Black);
+                    Raylib.DrawCircleV(from + d * (t * 0.8f % 1f), 6, UI.Ink);
                 }
 
                 // Label beside the target with a bouncing arrow: away from the bale for drags, else toward the middle,
@@ -264,7 +310,7 @@ namespace HorseClicker
                 }
 
                 Raylib.DrawRectangle((int)lx, (int)ly, tw, th, ink);
-                Raylib.DrawText(p.Label, (int)lx + 10, (int)ly + 6, size, Color.White);
+                Raylib.DrawText(p.Label, (int)lx + 10, (int)ly + 6, size, UI.Background);
 
                 Raylib.DrawLineEx(tail, tip, 4, ink);
                 Vector2 dir = Vector2.Normalize(tip - tail), side = new(-dir.Y, dir.X);
